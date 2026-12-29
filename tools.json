@@ -1,0 +1,102 @@
+[
+  {
+    "id": "tool-a",
+    "name": "HRMS Payslip Engine / Generator",
+    "desc": "Generate employee payslips from the salary data sheet and payslip template.",
+    "html": "tools/01-hrms-payslip.html",
+    "files": [
+      {
+        "name": "Payslip Template (SAMPLE).xlsx",
+        "path": "samples/01-hrms-payslip-1.xlsx"
+      },
+      {
+        "name": "Salary Data Sheet (SAMPLE).xlsx",
+        "path": "samples/01-hrms-payslip-2.xlsx"
+      },
+      {
+        "name": "Setup Instruction.docx",
+        "path": "samples/01-hrms-payslip-3.docx"
+      }
+    ]
+  },
+  {
+    "id": "tool-b",
+    "name": "Attendance, OT & Night-ED Automation (v9) – Monthly Salary",
+    "desc": "Attendance, overtime and night-ED processing for monthly salary employees.",
+    "html": "tools/02-attendance-ot-night-ed.html",
+    "files": [
+      {
+        "name": "FOR SALARY (TEMPLATE).xlsx",
+        "path": "samples/02-attendance-ot-night-ed-1.xlsx"
+      },
+      {
+        "name": "TIME RECORD (SAMPLE).xlsx",
+        "path": "samples/02-attendance-ot-night-ed-2.xlsx"
+      }
+    ]
+  },
+  {
+    "id": "tool-c",
+    "name": "Daily Basis Payment Tool (V3)",
+    "desc": "HR & payroll attendance automation for daily-wage payment.",
+    "html": "tools/03-daily-basis-payment.html",
+    "files": [
+      {
+        "name": "FOR PAYMENT (TEMPLATE).xlsx",
+        "path": "samples/03-daily-basis-payment-1.xlsx"
+      },
+      {
+        "name": "TIME RECORD (SAMPLE).xls",
+        "path": "samples/03-daily-basis-payment-2.xls"
+      }
+    ]
+  },
+  {
+    "id": "tool-d",
+    "name": "Time Record Sorting – ID List Wise (Attendance)",
+    "desc": "Sort raw time records by ID list and generate the attendance report.",
+    "html": "tools/04-time-record-sorting.html",
+    "files": [
+      {
+        "name": "BasicWorkDurationReport (RAW FILE).xls",
+        "path": "samples/04-time-record-sorting-1.xls"
+      }
+    ]
+  },
+  {
+    "id": "tool-e",
+    "name": "Nil Attendance – Specific Employee / Date Range",
+    "desc": "Automation for NIL entries for specific employees and date ranges.",
+    "html": "tools/05-nil-attendance.html",
+    "files": [
+      {
+        "name": "FOR NIL - TEMPLATE / RAW DATA.xlsx",
+        "path": "samples/05-nil-attendance-1.xlsx"
+      }
+    ]
+  },
+  {
+    "id": "tool-f",
+    "name": "Time Record with Auto Add/Deletion Script – Audit",
+    "desc": "Attendance register generator with auto add/deletion script for audit.",
+    "html": "tools/06-time-record-audit.html",
+    "files": [
+      {
+        "name": "BasicWorkDurationReport (WITH REF SHEET - AUDIT).xls",
+        "path": "samples/06-time-record-audit-1.xls"
+      }
+    ]
+  },
+  {
+    "id": "tool-g",
+    "name": "Lumens India Payslip Generator & Mailer (V7)",
+    "desc": "Generate payslips from the monthly salary sheet and mail them to employees (PDF / bulk ZIP).",
+    "html": "tools/07-lumens-payslip-v7.html",
+    "files": [
+      {
+        "name": "Salary Sheet (SAMPLE).xlsx",
+        "path": "samples/07-lumens-payslip-v7-1.xlsx"
+      }
+    ]
+  }
+]

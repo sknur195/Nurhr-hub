@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HR-Payroll / Data Analyst Automation Hub</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+:root{--hg:linear-gradient(90deg,#0f1b3d,#1b3a8f);--bg:#f4f7fb;--card:#fff;--ink:#0f1b3d;--mut:#5b6785;--pri:#2557e6;--acc:#0db4d4;--line:#dfe6f1;--dng:#d93a3a;--hov:#e6eeff;--gb:#e9eef8}
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer}
+.btn{border:0;border-radius:8px;padding:9px 14px;background:var(--pri);color:#fff;font-weight:600}
+.btn.s{background:var(--card);color:var(--pri);border:1px solid var(--pri)}.btn.d{background:var(--dng)}.btn.g{background:var(--gb);color:var(--ink)}
+.btn.sm{padding:5px 10px;font-size:13px}
+#lock{position:fixed;inset:0;background:var(--hg);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.lbox{background:#fff;border-radius:16px;padding:28px;max-width:380px;width:100%;text-align:center}
+.lbox img{width:150px}.lbox h2{margin:8px 0 2px;font-size:19px}.lbox p{margin:0 0 14px;color:var(--mut);font-size:13px}
+.lbox input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;font-size:15px}
+#err{color:var(--dng);font-size:13px;min-height:18px}
+#app{display:none;height:100%;flex-direction:column}
+header{background:var(--hg);color:#fff;display:flex;align-items:center;gap:12px;padding:8px 16px}
+header img{height:46px;background:#fff;border-radius:50%}
+header .t{flex:1;line-height:1.25}header b{font-size:16px;letter-spacing:.3px}header small{display:block;color:#b9c8f0;font-size:11.5px}
+#menu{display:none}
+.main{flex:1;display:flex;min-height:0}
+nav{width:280px;background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:10px;flex-shrink:0}
+nav .item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+nav .item:hover{background:var(--hov)}nav .item.on{background:var(--hov);border-color:var(--pri)}
+.badge img{width:100%;height:100%;object-fit:cover;border-radius:8px}.badge{overflow:hidden;font-size:17px;min-width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--pri),var(--acc));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.item span{font-size:13.5px;font-weight:600;line-height:1.25}
+section{flex:1;overflow:auto;padding:18px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h3{margin:0 0 6px}.mut{color:var(--mut);font-size:13.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.file{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.file b{font-size:13px;word-break:break-word}.file .k{font-size:11px;color:var(--pri);font-weight:700;text-transform:uppercase}
+.frame{width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.full{position:fixed!important;inset:0;height:100vh!important;z-index:50;border-radius:0}
+.tile{cursor:pointer;display:flex;gap:12px;align-items:flex-start}.tile:hover{border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:14px;padding:20px;max-width:460px;width:94%}dialog::backdrop{background:#0008}
+dialog label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+dialog input,dialog textarea,dialog select{background:var(--bg);color:var(--ink);width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+footer{text-align:center;font-size:12px;color:var(--mut);padding:6px;background:var(--card);border-top:1px solid var(--line)}
+@media(max-width:800px){#menu{display:block}nav{position:fixed;top:62px;bottom:0;left:-300px;z-index:20;transition:.2s}nav.open{left:0;box-shadow:4px 0 20px #0004}header small{display:none}}
+.code{width:100%;height:62vh;font:12px/1.4 Consolas,monospace;white-space:pre;overflow:auto;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.ico{font-size:22px;background:var(--gb);border:0;border-radius:8px;width:40px;height:40px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{padding:8px 12px;border-radius:8px;border:2px solid var(--line);color:#fff;font-weight:600}
+#dV{max-width:94vw;width:960px}.pv{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px}.pv table{border-collapse:collapse}.pv td,.pv th{border:1px solid var(--line);padding:3px 6px;white-space:nowrap}
+
+.upd{font-size:11.5px;color:var(--mut);margin-top:4px}
+.warn{background:#fff4e5;border:1px solid #f5c26b;color:#7a4b00;border-radius:10px;padding:12px;font-size:13.5px}
+</style></head><body>
+<div id="lock"><div class="lbox"><img src="assets/logo.png" alt=""><h2>HR-PAYROLL / DATA ANALYST AUTOMATION</h2><p>Developed by SK Nur Islam | HR Admin<br>Enter password to continue</p>
+<input id="pw" type="password" placeholder="Password" autofocus><div id="err"></div><button class="btn" style="width:100%" id="go">Unlock</button></div></div>
+<div id="app" style="display:none;height:100%;flex-direction:column">
+<header><button class="btn g sm" id="menu">☰</button><img src="assets/logo.png" alt=""><div class="t"><b>HR-PAYROLL / DATA ANALYST AUTOMATION</b><small>DEVELOPED BY- SK NUR ISLAM | HR ADMIN &nbsp;•&nbsp; CONTACT- SKNUR195@GMAIL.COM / +91 9093225582</small></div>
+<button class="btn g sm" id="reloadB">↻ Refresh</button><button class="btn g sm" id="themeB">🎨 Theme</button><button class="btn g sm" id="lockB">🔒 Lock</button></header>
+<div class="main"><nav id="nav"></nav><section id="view"></section></div>
+<footer>© HR-Payroll / Data Analyst Automation • Developed by SK Nur Islam | HR Admin • sknur195@gmail.com • +91 9093225582</footer></div>
+<dialog id="dTh"><h3>Theme</h3><div class="sw" id="sw"></div><label>Custom primary colour</label><input id="cp" type="color"><label>Custom header colour</label><input id="ch" type="color"><label><input id="cd" type="checkbox" style="width:auto"> Dark mode</label>
+<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn g" onclick="dTh.close()">Close</button><button class="btn" id="saveTh">Apply custom</button></div></dialog>
+<dialog id="dV"><div class="row" style="justify-content:space-between"><h3 id="vt"></h3><button class="btn g sm" onclick="dV.close()">Close</button></div><div id="vb"></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+let TOOLS=[],cur=null,blobUrl=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ext=n=>(n.split('.').pop()||'file').toLowerCase();
+const fresh=p=>fetch(p,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(p+' → HTTP '+r.status);return r});
+const loadJS=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>j(new Error('Could not load preview library (internet needed)'));document.head.appendChild(s)});
+function dlBytes(u,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:type||'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+/* theme (saved only in the visitor's own browser) */
+const THEMES={'Ocean Blue':{pri:'#2557e6',acc:'#0db4d4',h1:'#0f1b3d',h2:'#1b3a8f'},'Emerald':{pri:'#0f9d6b',acc:'#7ad66b',h1:'#06352a',h2:'#0f7a56'},'Royal Purple':{pri:'#7a3cf0',acc:'#d04ee0',h1:'#25104d',h2:'#5a2bb8'},'Sunset':{pri:'#e8590c',acc:'#f5b301',h1:'#4a1d0a',h2:'#c2410c'},'Slate Dark':{pri:'#4f8bff',acc:'#22d3ee',h1:'#0b1220',h2:'#1e293b',dark:1}};
+function applyTheme(t){t=t||THEMES['Ocean Blue'];const r=document.documentElement.style;
+ const L=t.dark?{bg:'#0d1424',card:'#16203a',ink:'#e8eefc',mut:'#97a6c7',line:'#27345a',hov:'#1e2c52',gb:'#24325a'}:{bg:'#f4f7fb',card:'#fff',ink:'#0f1b3d',mut:'#5b6785',line:'#dfe6f1',hov:'#e6eeff',gb:'#e9eef8'};
+ for(const k in L)r.setProperty('--'+k,L[k]);r.setProperty('--pri',t.pri);r.setProperty('--acc',t.acc);r.setProperty('--hg',`linear-gradient(90deg,${t.h1},${t.h2})`)}
+const getTheme=()=>{try{return JSON.parse(localStorage.getItem('hubtheme'))}catch(e){return null}};
+const setTheme=t=>{try{localStorage.setItem('hubtheme',JSON.stringify(t))}catch(e){}applyTheme(t)};
+applyTheme(getTheme());
+$('themeB').onclick=()=>dTh.showModal();
+$('sw').innerHTML=Object.keys(THEMES).map(k=>`<button style="background:linear-gradient(90deg,${THEMES[k].h1},${THEMES[k].pri})" data-k="${k}">${k}</button>`).join('');
+$('sw').querySelectorAll('button').forEach(b=>b.onclick=()=>setTheme(THEMES[b.dataset.k]));
+$('saveTh').onclick=()=>{const p=$('cp').value,h=$('ch').value;setTheme({pri:p,acc:p,h1:h,h2:p,dark:$('cd').checked?1:0});dTh.close()};
+$('menu').onclick=()=>$('nav').classList.toggle('open');
+$('reloadB').onclick=()=>location.reload();
+/* data */
+const letter=i=>String.fromCharCode(65+i%26);
+const badge=(t,i)=>t.icon?esc(t.icon):letter(i);
+async function boot(){
+ try{TOOLS=await (await fresh('tools.json?'+Date.now())).json()}
+ catch(e){$('view').innerHTML=`<div class="warn"><b>Could not load the automation list.</b><br>${esc(e.message)}<br><br>Open this hub using its web link (GitHub Pages). It does not work when the index.html file is opened directly from a folder.</div>`;return}
+ const h=location.hash.slice(1);cur=TOOLS.find(t=>t.id===h)?h:null;render()}
+window.onhashchange=()=>{const h=location.hash.slice(1);cur=TOOLS.find(t=>t.id===h)?h:null;render()};
+function render(){
+ $('nav').innerHTML=`<div class="item ${cur?'':'on'}" data-id=""><div class="badge">🏠</div><span>Home / All Automations</span></div>`+TOOLS.map((t,i)=>`<div class="item ${cur===t.id?'on':''}" data-id="${t.id}"><div class="badge">${badge(t,i)}</div><span>${esc(t.name)}</span></div>`).join('');
+ $('nav').querySelectorAll('.item').forEach(e=>e.onclick=()=>{cur=e.dataset.id||null;location.hash=cur||'';$('nav').classList.remove('open');render()});
+ cur?tool(TOOLS.find(t=>t.id===cur)):home()}
+function home(){
+ $('view').innerHTML=`<div class="card"><h3>Welcome</h3><p class="mut">All your HR-Payroll / Data Analyst automations in one place. Click an automation to run it, and download or view its sample, template and setup files from the same page. Automations are always loaded in their latest version.</p></div><div class="grid">`+TOOLS.map((t,i)=>`<div class="card tile" data-id="${t.id}"><div class="badge">${badge(t,i)}</div><div><b>${esc(t.name)}</b><div class="mut">${esc(t.desc||'')}</div><div class="mut" style="margin-top:6px">📎 ${t.files.length} file(s)</div></div></div>`).join('')+`</div>`;
+ $('view').querySelectorAll('.tile').forEach(e=>e.onclick=()=>{cur=e.dataset.id;location.hash=cur;render()})}
+function tool(t){const i=TOOLS.indexOf(t);
+ $('view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><div class="row"><div class="badge" style="width:44px;height:44px;font-size:22px">${badge(t,i)}</div><div><h3>${esc(t.name)}</h3><div class="mut">${esc(t.desc||'')}</div><div class="upd" id="upd"></div></div></div>
+ <div class="row"><button class="btn" id="run">▶ Run Automation</button><button class="btn s" id="dlc">⬇ Download Code</button></div></div></div>
+ <div class="card"><h3>📎 Sample / Template / Setup files</h3>
+ <div class="files">${t.files.length?t.files.map((f,k)=>`<div class="file"><span class="k">${ext(f.name)}</span><b>${esc(f.name)}</b><div class="row"><button class="btn sm" data-d="${k}">⬇ Download</button><button class="btn s sm" data-v="${k}">👁 View</button></div></div>`).join(''):'<span class="mut">No files for this automation.</span>'}</div></div><div id="runbox"></div>`;
+ const V=$('view');
+ const getCode=async()=>{const r=await fresh(t.html+'?'+Date.now());const lm=r.headers.get('last-modified');if(lm&&$('upd'))$('upd').textContent='Latest code published: '+new Date(lm).toLocaleString();return new Uint8Array(await r.arrayBuffer())};
+ getCode().catch(()=>{});
+ $('run').onclick=async()=>{try{const u=await getCode();if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(new Blob([u],{type:'text/html'}));
+  $('runbox').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Running: ${esc(t.name)}</b><div class="row"><button class="btn g sm" id="fs">⛶ Full screen</button><button class="btn g sm" id="cl">Close</button></div></div><iframe class="frame" id="fr" src="${blobUrl}"></iframe></div>`;
+  $('fs').onclick=()=>{const f=$('fr');f.classList.add('full');const b=document.createElement('button');b.className='btn d sm';b.textContent='✕ Exit full screen';b.id='xfs';b.style.cssText='position:fixed;top:8px;right:20px;z-index:60';b.onclick=()=>{f.classList.remove('full');b.remove()};document.body.appendChild(b)};
+  $('cl').onclick=()=>{$('runbox').innerHTML='';const b=$('xfs');b&&b.remove()};$('runbox').scrollIntoView({behavior:'smooth'})}catch(e){alert('Could not load the automation: '+e.message)}};
+ $('dlc').onclick=async()=>{try{dlBytes(await getCode(),t.name.replace(/[^\w\- ]+/g,'').trim().replace(/ +/g,'_')+'.html','text/html')}catch(e){alert(e.message)}};
+ V.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const f=t.files[b.dataset.d];try{dlBytes(new Uint8Array(await (await fresh(f.path+'?'+Date.now())).arrayBuffer()),f.name)}catch(e){alert(e.message)}});
+ V.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>view(t.files[b.dataset.v]))}
+async function view(f){$('vt').textContent=f.name;$('vb').innerHTML='Loading…';dV.showModal();const e=ext(f.name);
+ try{const u=new Uint8Array(await (await fresh(f.path+'?'+Date.now())).arrayBuffer());
+  if(['xlsx','xls','xlsm','csv'].includes(e)){if(!window.XLSX)await loadJS('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.read(u,{type:'array'});
+   const show=n=>{const ws=wb.Sheets[n],rg=XLSX.utils.decode_range(ws['!ref']||'A1');if(rg.e.r>300)rg.e.r=300;if(rg.e.c>40)rg.e.c=40;ws['!ref']=XLSX.utils.encode_range(rg);$('pvh').innerHTML=XLSX.utils.sheet_to_html(ws)};
+   $('vb').innerHTML=`<p class="mut">Preview (first 300 rows). Sheet: <select id="sh" style="width:auto">${wb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join('')}</select></p><div class="pv" id="pvh"></div>`;$('sh').onchange=()=>show($('sh').value);show(wb.SheetNames[0])}
+  else if(e==='docx'){if(!window.mammoth)await loadJS('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js');const r=await mammoth.convertToHtml({arrayBuffer:u.buffer});$('vb').innerHTML='<div class="pv" style="font-size:14px">'+r.value+'</div>'}
+  else if(['txt','html','htm','json','md','js','css','xml'].includes(e)){$('vb').innerHTML='<textarea class="code" readonly></textarea>';$('vb').firstChild.value=new TextDecoder().decode(u)}
+  else $('vb').innerHTML='<p class="mut">No preview for this file type – use Download.</p>'}catch(er){$('vb').innerHTML='<p class="mut">'+esc(er.message)+'</p>'}}
+/* password gate – hash is stored in config.json (change it there) */
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+const open_=()=>{$('lock').style.display='none';$('app').style.display='flex';boot()};
+async function unlock(){let want;
+ try{want=(await (await fresh('config.json?'+Date.now())).json()).passwordHash}catch(e){$('err').textContent='Could not read config.json – open this hub using its web link.';return}
+ let got;try{got=await sha($('pw').value)}catch(e){$('err').textContent='Please open this page over https:// (the GitHub link).';return}
+ if(got===want){sessionStorage.setItem('hub','1');open_()}else{$('err').textContent='Incorrect password';$('pw').select()}}
+$('go').onclick=unlock;$('pw').onkeydown=e=>{if(e.key==='Enter')unlock()};
+$('lockB').onclick=()=>{sessionStorage.removeItem('hub');location.reload()};
+if(sessionStorage.getItem('hub'))open_();
+</script></body></html>
