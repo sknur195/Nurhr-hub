@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance Register Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#181c27;--surface2:#1f2435;--rail:#2a3050;
+  --accent:#4f7fff;--accent2:#7eb8f7;--success:#3dd68c;--warn:#f0a04b;
+  --danger:#f26060;--text:#e2e6f0;--muted:#7a83a0;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;min-height:100vh}
+header{border-bottom:1px solid var(--rail);padding:22px 48px;display:flex;align-items:center;gap:14px}
+.logo-mark{width:36px;height:36px;background:var(--accent);border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.header-text h1{font-size:16px;font-weight:600}
+.header-text p{font-size:12px;color:var(--muted)}
+main{max-width:780px;margin:0 auto;padding:52px 24px 80px}
+.page-intro{margin-bottom:44px}
+.page-intro h2{font-size:26px;font-weight:300;margin-bottom:8px;letter-spacing:-.01em}
+.page-intro h2 strong{font-weight:600;color:#fff}
+.page-intro p{color:var(--muted);font-size:14px;max-width:520px}
+.steps{display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:52px 1fr;gap:0 20px}
+.step-rail{display:flex;flex-direction:column;align-items:center;padding-top:2px}
+.step-num{width:32px;height:32px;border-radius:50%;background:var(--surface2);border:2px solid var(--rail);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:500;color:var(--muted);transition:.25s;flex-shrink:0;z-index:1}
+.step.active .step-num,.step.done .step-num{border-color:var(--accent);color:var(--accent2);background:#1a2545}
+.step.done .step-num{background:var(--accent);color:#fff;border-color:var(--accent)}
+.step-line{width:2px;flex:1;background:var(--rail);margin:4px 0;min-height:24px}
+.step:last-child .step-line{display:none}
+.step-body{padding-bottom:36px}
+.step-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px;padding-top:6px}
+.step-title{font-size:17px;font-weight:500;color:var(--text);margin-bottom:14px}
+.drop-zone{border:2px dashed var(--rail);border-radius:10px;padding:32px 24px;text-align:center;cursor:pointer;transition:.2s;position:relative}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent);background:rgba(79,127,255,.05)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{width:40px;height:40px;margin:0 auto 12px;color:var(--muted)}
+.drop-main{font-weight:500;color:var(--text);margin-bottom:4px}
+.drop-sub{font-size:13px;color:var(--muted)}
+.file-badge{display:none;align-items:center;gap:10px;background:rgba(61,214,140,.08);border:1px solid rgba(61,214,140,.3);border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px}
+.file-badge.show{display:flex}
+.fb-name{font-family:var(--mono);color:var(--success);font-size:12px}
+.fb-meta{color:var(--muted);font-size:11px;margin-left:auto}
+.input-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.input-label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.col-input{width:100%;background:var(--surface2);border:1.5px solid var(--rail);border-radius:8px;padding:11px 14px;font-family:var(--mono);font-size:14px;color:var(--text);outline:none;transition:.2s;letter-spacing:.05em}
+.col-input::placeholder{color:var(--muted)}
+.col-input:focus{border-color:var(--accent)}
+.col-input[type="time"]{color-scheme:dark;letter-spacing:0}
+.col-input[type="number"]{letter-spacing:0}
+.input-hint{font-size:11px;color:var(--muted);margin-top:5px;font-family:var(--mono)}
+.col-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:24px}
+.col-tag{background:rgba(79,127,255,.15);border:1px solid rgba(79,127,255,.35);color:var(--accent2);font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:4px}
+.col-tag.hp{background:rgba(240,160,75,.1);border-color:rgba(240,160,75,.35);color:var(--warn)}
+.settings-panel{background:var(--surface);border:1px solid var(--rail);border-radius:10px;padding:18px 20px}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.time-group{background:var(--surface2);border:1px solid var(--rail);border-radius:8px;padding:14px}
+.time-group-title{font-size:12px;font-weight:600;color:var(--accent2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
+.time-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-generate{width:100%;padding:15px 24px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-generate:hover:not(:disabled){background:#3d68e8}
+.btn-generate:active:not(:disabled){transform:scale(.99)}
+.btn-generate:disabled{opacity:.45;cursor:not-allowed}
+.progress-wrap{margin-top:20px;display:none}
+.progress-wrap.show{display:block}
+.progress-bar-bg{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-bottom:10px}
+.progress-bar{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .3s}
+.progress-log{font-family:var(--mono);font-size:11px;color:var(--muted);max-height:140px;overflow-y:auto;background:var(--surface);border-radius:6px;padding:10px 12px;line-height:1.8}
+.log-ok{color:var(--success)}.log-warn{color:var(--warn)}.log-err{color:var(--danger)}
+.result-card{display:none;margin-top:24px;background:var(--surface);border:1px solid rgba(61,214,140,.3);border-radius:12px;padding:20px 22px}
+.result-card.show{display:block}
+.result-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.result-icon{width:36px;height:36px;border-radius:50%;background:rgba(61,214,140,.15);display:grid;place-items:center;flex-shrink:0}
+.result-title{font-weight:600;color:#fff}
+.result-sub{font-size:12px;color:var(--muted)}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-bottom:18px;font-size:12px}
+.vcheck{display:flex;align-items:flex-start;gap:6px;color:var(--muted);padding:3px 0}
+.tick{color:var(--success);flex-shrink:0;margin-top:1px}
+.tick.fail{color:var(--danger)}
+.btn-download{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;background:var(--success);color:#052010;border:none;border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-download:hover{background:#5de8a0}
+.error-box{display:none;margin-top:16px;background:rgba(242,96,96,.08);border:1px solid rgba(242,96,96,.3);border-radius:8px;padding:14px 16px;font-size:13px;color:var(--danger);white-space:pre-wrap;word-break:break-word}
+.error-box.show{display:block}
+@media(max-width:560px){header{padding:16px 20px}main{padding:32px 16px 60px}.input-row,.settings-grid,.vgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">
+    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1" fill="white" opacity=".9"/><rect x="11" y="3" width="6" height="6" rx="1" fill="white" opacity=".6"/><rect x="3" y="11" width="6" height="6" rx="1" fill="white" opacity=".6"/><rect x="11" y="11" width="6" height="6" rx="1" fill="white" opacity=".9"/></svg>
+  </div>
+  <div class="header-text">
+    <h1>Attendance Register Generator</h1>
+    <p>Internal HR tool · custom month days (28/29/30/31) · preserves formatting, borders, fonts &amp; merged cells</p>
+  </div>
+</header>
+
+<main>
+  <div class="page-intro">
+    <h2>Monthly <strong>Attendance Report</strong></h2>
+    <p>Upload the workbook, enter your total days in month, weekly off, and optional holiday columns, configure duty time ranges, then generate the filled register. All formatting is preserved.</p>
+  </div>
+
+  <div class="steps">
+
+    <div class="step active" id="step1">
+      <div class="step-rail"><div class="step-num" id="num1">1</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-label">Step 1</div>
+        <div class="step-title">Upload Excel Workbook</div>
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept=".xlsx">
+          <svg class="drop-icon" viewBox="0 0 40 40" fill="none">
+            <path d="M20 26V14M20 14L15 19M20 14L25 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10 28C7.2 28 5 25.8 5 23c0-2.5 1.8-4.6 4.2-5 .7-3.3 3.6-5.8 7.1-5.8 1.1 0 2.1.3 3 .7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M30 28c2.8 0 5-2.2 5-5 0-2.5-1.8-4.6-4.2-5-.7-3.3-3.6-5.8-7.1-5.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/>
+          </svg>
+          <div class="drop-main">Drop your .xlsx file here</div>
+          <div class="drop-sub">Sheet1 = Attendance register &nbsp;·&nbsp; Sheet2 = Reference list (Col B: Name, Col C: Absent Count)</div>
+        </div>
+        <div class="file-badge" id="fileBadge">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 14V2h7l3 3v9H3z" stroke="#3dd68c" stroke-width="1.3"/><path d="M10 2v3h3" stroke="#3dd68c" stroke-width="1.3"/></svg>
+          <span class="fb-name" id="fileName">—</span>
+          <span class="fb-meta" id="fileSize">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step2">
+      <div class="step-rail"><div class="step-num" id="num2">2</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-label">Step 2</div>
+        <div class="step-title">Set Column Rules &amp; Month Days</div>
+        <div class="input-row">
+          <div>
+            <label class="input-label" for="woInput">Weekly Off (WO) Columns</label>
+            <input class="col-input" id="woInput" type="text" placeholder="e.g.  C, J, Q, X, AE" value="C, J, Q, X, AE">
+            <div class="input-hint">Comma-separated column letters</div>
+            <div class="col-tags" id="woTags"></div>
+          </div>
+          <div>
+            <label class="input-label" for="hpInput">Holiday (HP) Columns (Optional)</label>
+            <input class="col-input" id="hpInput" type="text" placeholder="e.g.  Q (or leave blank)" value="">
+            <div class="input-hint">Comma-separated · leave blank if no holiday</div>
+            <div class="col-tags" id="hpTags"></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;max-width:300px">
+          <label class="input-label" for="daysInput">Total Days in Month</label>
+          <input class="col-input" id="daysInput" type="number" min="28" max="31" value="30" placeholder="28, 29, 30 or 31">
+          <div class="input-hint">Enter 28, 29, 30, or 31 (used for columns &amp; AJ formula)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step3">
+      <div class="step-rail"><div class="step-num" id="num3">3</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-label">Step 3</div>
+        <div class="step-title">Duty Time Range Settings</div>
+        <div class="settings-panel">
+          <div class="settings-grid">
+            <div class="time-group">
+              <div class="time-group-title">InTime Range</div>
+              <div class="time-pair">
+                <div>
+                  <label class="input-label" for="inStart">From</label>
+                  <input class="col-input" id="inStart" type="time" value="09:00">
+                </div>
+                <div>
+                  <label class="input-label" for="inEnd">To</label>
+                  <input class="col-input" id="inEnd" type="time" value="09:22">
+                </div>
+              </div>
+            </div>
+            <div class="time-group">
+              <div class="time-group-title">OutTime Range</div>
+              <div class="time-pair">
+                <div>
+                  <label class="input-label" for="outStart">From</label>
+                  <input class="col-input" id="outStart" type="time" value="17:30">
+                </div>
+                <div>
+                  <label class="input-label" for="outEnd">To</label>
+                  <input class="col-input" id="outEnd" type="time" value="17:45">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="input-hint" style="margin-top:10px">Random date-wise InTime and OutTime will be generated within these ranges. Total = OutTime − InTime.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step4">
+      <div class="step-rail"><div class="step-num" id="num4">4</div><div class="step-line"></div></div>
+      <div class="step-body">
+        <div class="step-label">Step 4</div>
+        <div class="step-title">Generate &amp; Download</div>
+        <button class="btn-generate" id="generateBtn" disabled>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M9 2v9m0 0-3-3m3 3 3-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 13v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          Generate Attendance Register
+        </button>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+          <div class="progress-log" id="progressLog"></div>
+        </div>
+        <div class="error-box" id="errorBox"></div>
+        <div class="result-card" id="resultCard">
+          <div class="result-top">
+            <div class="result-icon">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9.5l3.5 3.5L14 6" stroke="#3dd68c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div><div class="result-title">Register Ready</div><div class="result-sub" id="resultSub">—</div></div>
+          </div>
+          <div class="vgrid" id="vgrid"></div>
+          <button class="btn-download" id="downloadBtn">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0-2.5-2.5M8 10l2.5-2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Download Updated Workbook
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ── helpers ───────────────────────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+let logEl,barEl,outBlob=null,srcFile=null;
+
+function log(msg,cls=''){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+function setP(p){barEl.style.width=Math.min(p,100)+'%';}
+function parseColInput(s){return s.split(',').map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z]{1,3}$/.test(x));}
+function renderTags(cols,el,cls){el.innerHTML='';cols.forEach(c=>{const sp=document.createElement('span');sp.className='col-tag'+(cls?' '+cls:'');sp.textContent=c;el.appendChild(sp);});}
+function colToIdx(l){let n=0;for(let i=0;i<l.length;i++)n=n*26+(l.charCodeAt(i)-64);return n-1;}
+function idxToCol(i){let s='';let j=i+1;while(j>0){s=String.fromCharCode(65+(j-1)%26)+s;j=Math.floor((j-1)/26);}return s;}
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=randInt(0,i);[r[i],r[j]]=[r[j],r[i]];}return r;}
+function timeSer(h,m){return(h*60+m)/1440;}
+function parseTimeInput(val){
+  const parts=(val||'').split(':');
+  if(parts.length!==2)return null;
+  const h=parseInt(parts[0],10),m=parseInt(parts[1],10);
+  if(isNaN(h)||isNaN(m))return null;
+  return{h,m,mins:h*60+m};
+}
+function randTimeFromMins(m1,m2){const t=randInt(m1,m2);return timeSer(Math.floor(t/60),t%60);}
+function presentTimes(cfg){
+  const ti=randTimeFromMins(cfg.inStart.mins,cfg.inEnd.mins);
+  const to=randTimeFromMins(cfg.outStart.mins,cfg.outEnd.mins);
+  return{ti,to,tot:to-ti};
+}
+function halfTimes(cfg){
+  if(Math.random()<.5){
+    const ti=randTimeFromMins(cfg.inStart.mins,cfg.inEnd.mins);
+    const to=randTimeFromMins(13*60+50,14*60+10);
+    return{ti,to,tot:to-ti};
+  }else{
+    const ti=randTimeFromMins(13*60+50,14*60+10);
+    const to=randTimeFromMins(cfg.outStart.mins,cfg.outEnd.mins);
+    return{ti,to,tot:to-ti};
+  }
+}
+function escXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function getTimeConfig(){
+  const inStart=parseTimeInput($('inStart').value);
+  const inEnd=parseTimeInput($('inEnd').value);
+  const outStart=parseTimeInput($('outStart').value);
+  const outEnd=parseTimeInput($('outEnd').value);
+  if(!inStart||!inEnd||!outStart||!outEnd)return null;
+  if(inStart.mins>inEnd.mins||outStart.mins>outEnd.mins)return null;
+  return{inStart,inEnd,outStart,outEnd};
+}
+function getDaysInMonth(){
+  const d=parseInt($('daysInput').value,10);
+  return(!isNaN(d)&&d>=28&&d<=31)?d:null;
+}
+
+// ── file input ────────────────────────────────────────────────────────────────
+const dz=$('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');handleFile(e.dataTransfer.files[0]);});
+$('fileInput').addEventListener('change',()=>handleFile($('fileInput').files[0]));
+function handleFile(f){
+  if(!f||!f.name.match(/\.xlsx$/i)){alert('Please upload an .xlsx file.');return;}
+  srcFile=f;$('fileName').textContent=f.name;$('fileSize').textContent=(f.size/1024).toFixed(1)+' KB';
+  $('fileBadge').classList.add('show');$('step1').classList.add('done');$('num1').textContent='✓';
+  $('step2').classList.add('active');checkReady();
+}
+$('woInput').addEventListener('input',()=>{renderTags(parseColInput($('woInput').value),$('woTags'),'');checkReady();});
+$('hpInput').addEventListener('input',()=>{renderTags(parseColInput($('hpInput').value),$('hpTags'),'hp');checkReady();});
+['inStart','inEnd','outStart','outEnd','daysInput'].forEach(id=>$(id).addEventListener('input',checkReady));
+renderTags(parseColInput($('woInput').value),$('woTags'),'');
+renderTags(parseColInput($('hpInput').value),$('hpTags'),'hp');
+function checkReady(){
+  const colsOk=parseColInput($('woInput').value).length>0;
+  const daysOk=getDaysInMonth()!==null;
+  const timeOk=!!getTimeConfig();
+  const ok=!!srcFile&&colsOk&&daysOk&&timeOk;
+  $('generateBtn').disabled=!ok;
+  if(colsOk&&daysOk){$('step2').classList.add('done');$('num2').textContent='✓';$('step3').classList.add('active');}
+  else{$('step2').classList.remove('done');$('num2').textContent='2';}
+  if(timeOk){$('step3').classList.add('done');$('num3').textContent='✓';$('step4').classList.add('active');}
+  else{$('step3').classList.remove('done');$('num3').textContent='3';}
+}
+
+$('generateBtn').addEventListener('click',async()=>{
+  const timeCfg=getTimeConfig();
+  const daysInMonth=getDaysInMonth();
+  if(!timeCfg){
+    $('errorBox').textContent='⚠ Please enter valid InTime and OutTime ranges (From must be earlier than or equal to To).';
+    $('errorBox').classList.add('show');
+    return;
+  }
+  if(!daysInMonth){
+    $('errorBox').textContent='⚠ Please enter a valid Total Days in Month value (28, 29, 30, or 31).';
+    $('errorBox').classList.add('show');
+    return;
+  }
+  $('generateBtn').disabled=true;$('progressWrap').classList.add('show');
+  $('resultCard').classList.remove('show');$('errorBox').classList.remove('show');
+  logEl=$('progressLog');barEl=$('progressBar');logEl.innerHTML='';setP(0);
+  try{outBlob=await processWorkbook(timeCfg,daysInMonth);$('resultCard').classList.add('show');$('num4').textContent='✓';$('step4').classList.add('done');}
+  catch(e){$('errorBox').textContent='⚠ '+e.message;$('errorBox').classList.add('show');log('Error: '+e.message,'log-err');console.error(e);}
+  finally{$('generateBtn').disabled=false;}
+});
+$('downloadBtn').addEventListener('click',()=>{
+  if(!outBlob)return;
+  const url=URL.createObjectURL(outBlob);const a=document.createElement('a');
+  a.href=url;a.download=srcFile.name.replace(/\.xlsx$/i,'')+'_UPDATED.xlsx';a.click();URL.revokeObjectURL(url);
+});
+
+// ── CORE ──────────────────────────────────────────────────────────────────────
+async function processWorkbook(timeCfg,DAYS_IN_MONTH){
+  log('Opening workbook…');
+  log(`Total days in month: ${DAYS_IN_MONTH} (Col C to ${idxToCol(2+DAYS_IN_MONTH-1)})`);
+  log(`InTime range: ${$('inStart').value} – ${$('inEnd').value} | OutTime range: ${$('outStart').value} – ${$('outEnd').value}`);
+  const buf=await srcFile.arrayBuffer();
+  const zip=await JSZip.loadAsync(buf);
+  setP(8);
+
+  const s1xml=await zip.file('xl/worksheets/sheet1.xml').async('string');
+  const s2xml=await zip.file('xl/worksheets/sheet2.xml').async('string');
+  let ssxml =await zip.file('xl/sharedStrings.xml').async('string');
+  log('XML files loaded','log-ok');setP(14);
+
+  // ── shared strings ────────────────────────────────────────────────────────
+  const siMatches=[...ssxml.matchAll(/<si>([\s\S]*?)<\/si>/g)];
+  const ss2idx={},idx2ss={};
+  siMatches.forEach((m,i)=>{const t=m[1].replace(/<[^>]+>/g,'').trim();ss2idx[t]=i;idx2ss[i]=t;});
+  let nextSs=siMatches.length;
+  function ensureSs(txt){
+    if(ss2idx.hasOwnProperty(txt))return ss2idx[txt];
+    ssxml=ssxml.replace('</sst>',`<si><t>${escXml(txt)}</t></si></sst>`);
+    ss2idx[txt]=nextSs;idx2ss[nextSs]=txt;return nextSs++;
+  }
+  const IDX_WO=ensureSs('WO'),IDX_HP=ensureSs('HP'),IDX_AB=ensureSs('AB');
+  const IDX_P=ensureSs('P'),IDX_H=ensureSs('H');
+  const IDX_STATUS=ensureSs('Status'),IDX_INTIME=ensureSs('InTime');
+  const IDX_OUTTIME=ensureSs('OutTime'),IDX_TOTAL=ensureSs('Total');
+  const IDX_EMPNAME=ensureSs('Emp.  Name :');
+
+  // ── Sheet2 reference ──────────────────────────────────────────────────────
+  const sheet2={};
+  for(const rm of s2xml.matchAll(/<row r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)){
+    if(parseInt(rm[1])<2)continue;
+    const cells={};
+    for(const cm of rm[2].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>([\s\S]*?)<\/c>/g)){
+      const vM=cm[3].match(/<v>([\s\S]*?)<\/v>/);if(!vM)continue;
+      cells[cm[1]]=/t="s"/.test(cm[2])?(idx2ss[parseInt(vM[1])]||''):(parseFloat(vM[1])||0);
+    }
+    if(cells.B&&String(cells.B).trim())sheet2[String(cells.B).trim()]=parseFloat(cells.C)||0;
+  }
+  const s2names=Object.keys(sheet2);
+  log(`Sheet2: ${s2names.length} employees`,'log-ok');setP(22);
+
+  // ── parse Sheet1 row map ──────────────────────────────────────────────────
+  const sdStart=s1xml.indexOf('<sheetData>');
+  const sdEnd  =s1xml.indexOf('</sheetData>');
+  const s1prefix=s1xml.slice(0,sdStart+'<sheetData>'.length);
+  const s1suffix=s1xml.slice(sdEnd);
+  const sheetData=s1xml.slice(sdStart+'<sheetData>'.length,sdEnd);
+
+  const rowMap={},rowOrder=[];
+  for(const rm of sheetData.matchAll(/<row r="(\d+)"([\s\S]*?)>([\s\S]*?)<\/row>/g)){
+    const rn=parseInt(rm[1]);rowMap[rn]={attrs:rm[2],inner:rm[3]};rowOrder.push(rn);
+  }
+  setP(30);
+
+  // ── active days from user input ───────────────────────────────────────────
+  const ALL_DAY=[];
+  for(let c=2;c<2+DAYS_IN_MONTH;c++)ALL_DAY.push(c);
+  const ACTIVE_DAY_SET=new Set(ALL_DAY);
+
+  // ── find all employee blocks ───────────────────────────────────────────────
+  const blocks=[];
+  for(const rn of rowOrder){
+    const inner=rowMap[rn].inner;
+    const hM=inner.match(/<c r="H\d+"[^>]*t="s"[^>]*><v>(\d+)<\/v><\/c>/);
+    if(!hM||!(idx2ss[parseInt(hM[1])]||'').includes('Emp'))continue;
+    const kM=inner.match(/<c r="K\d+"[^>]*t="s"[^>]*><v>(\d+)<\/v><\/c>/);
+    const empName=kM?String(idx2ss[parseInt(kM[1])]||'').trim():'';
+    blocks.push({nameRow:rn,empName});
+  }
+  log(`Sheet1: ${blocks.length} employee blocks found`);setP(36);
+
+  // ── name matching & deletion planning ────────────────────────────────────
+  const s2nameSet=new Set(s2names);
+  const matched=new Set();
+  const blockAssign={};
+
+  for(let i=0;i<blocks.length;i++){
+    const n=blocks[i].empName;
+    if(s2nameSet.has(n)){matched.add(n);blockAssign[i]=n;}
+    else{
+      const stripped=n.replace(/\s+$/,'');
+      if(s2nameSet.has(stripped)){matched.add(stripped);blockAssign[i]=stripped;blocks[i].empName=stripped;}
+      else{blockAssign[i]=null;}
+    }
+  }
+
+  const unmatched_s2=s2names.filter(n=>!matched.has(n));
+  const deleted_block_indices=blocks.map((_,i)=>i).filter(i=>blockAssign[i]===null);
+
+  let newBlocksNeeded=[];
+  for(let i=0;i<unmatched_s2.length;i++){
+    if(i<deleted_block_indices.length){
+      const bi=deleted_block_indices[i];
+      blockAssign[bi]=unmatched_s2[i];matched.add(unmatched_s2[i]);blocks[bi].empName=unmatched_s2[i];
+    } else {
+      newBlocksNeeded.push(unmatched_s2[i]);
+    }
+  }
+
+  const toDelete=new Set(blocks.map((_,i)=>i).filter(i=>blockAssign[i]===null));
+  const deletedNames=blocks.filter((_,i)=>toDelete.has(i)).map(b=>b.empName).filter(Boolean);
+
+  if(deletedNames.length)log(`Removing ${deletedNames.length} blocks not in Sheet2: ${deletedNames.slice(0,5).join(', ')}${deletedNames.length>5?'…':''}`, 'log-warn');
+  if(newBlocksNeeded.length)log(`Adding ${newBlocksNeeded.length} new blocks: ${newBlocksNeeded.join(', ')}`, 'log-warn');
+
+  const deletedRows=new Set();
+  for(let i=0;i<blocks.length;i++){
+    if(!toDelete.has(i))continue;
+    const nr=blocks[i].nameRow;
+    for(let off=-1;off<=4;off++)deletedRows.add(nr+off);
+  }
+
+  // ── column config ─────────────────────────────────────────────────────────
+  const woColsList=parseColInput($('woInput').value);
+  const hpColsList=parseColInput($('hpInput').value);
+  const WO_SET=new Set(woColsList.map(colToIdx)),HP_SET=new Set(hpColsList.map(colToIdx));
+  const WORK_COLS=ALL_DAY.filter(c=>!WO_SET.has(c)&&!HP_SET.has(c));
+
+  // ── template styles from first block ──────────────────────────────────────
+  function parseStyles(inner){
+    const m={};
+    for(const cm of inner.matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>[\s\S]*?<\/c>)/g))m[colToIdx(cm[1])]=cm[2];
+    return m;
+  }
+  function sAttr(sm,ci){const a=sm[ci]||'';const mm=a.match(/s="(\d+)"/);return mm?`s="${mm[1]}"`:''; }
+
+  const fnr=blocks[0].nameRow;
+  const tmpl={},tmplAttrs={};
+  for(let off=0;off<=5;off++){
+    const rn=fnr+off;
+    if(rowMap[rn]){tmpl[off]=parseStyles(rowMap[rn].inner);tmplAttrs[off]=rowMap[rn].attrs;}
+    else{tmpl[off]={};tmplAttrs[off]='';}
+  }
+  const sepTmpl=rowMap[fnr+5];
+
+  // ── build attendance rows for one block ───────────────────────────────────
+  function buildBlock(nameRow,empName,absentCount){
+    const nr=nameRow,r1=nr+1,r2=nr+2,r3=nr+3,r4=nr+4;
+    const fullAb=Math.min(Math.floor(absentCount),WORK_COLS.length);
+    const hasHalf=(absentCount-Math.floor(absentCount))>=.5;
+    const sh=shuffle(WORK_COLS);
+    const abSet=new Set(sh.slice(0,fullAb));
+    const hSet =new Set(hasHalf&&WORK_COLS.length>fullAb?[sh[fullAb]]:[]);
+    const pSet =new Set(sh.slice(fullAb+hSet.size));
+
+    const colT={};
+    for(const ci of WORK_COLS){
+      if(hSet.has(ci))colT[ci]=halfTimes(timeCfg);
+      else if(pSet.has(ci))colT[ci]=presentTimes(timeCfg);
+    }
+
+    const rows={};
+
+    // name row
+    let inn='';const sm0=tmpl[0];
+    for(let ci=0;ci<=35;ci++){
+      const col=idxToCol(ci),sa=sAttr(sm0,ci);if(!sa)continue;
+      if(ci===7)inn+=`<c r="${col}${nr}" ${sa} t="s"><v>${IDX_EMPNAME}</v></c>`;
+      else if(ci===10){const idx=ensureSs(empName);inn+=`<c r="${col}${nr}" ${sa} t="s"><v>${idx}</v></c>`;}
+      else inn+=`<c r="${col}${nr}" ${sa}/>`;
+    }
+    rows[nr]=`<row r="${nr}"${tmplAttrs[0]}>${inn}</row>`;
+
+    // status row
+    inn='';const sm1=tmpl[1];
+    inn+=`<c r="A${r1}" ${sAttr(sm1,0)} t="s"><v>${IDX_STATUS}</v></c>`;
+    inn+=`<c r="B${r1}" ${sAttr(sm1,1)}/>`;
+    for(let ci=2;ci<=32;ci++){
+      const col=idxToCol(ci),sa=sAttr(sm1,ci);
+      if(!ACTIVE_DAY_SET.has(ci)){inn+=`<c r="${col}${r1}" ${sa}/>`;continue;}
+      const idx=WO_SET.has(ci)?IDX_WO:HP_SET.has(ci)?IDX_HP:abSet.has(ci)?IDX_AB:hSet.has(ci)?IDX_H:IDX_P;
+      inn+=`<c r="${col}${r1}" ${sa} t="s"><v>${idx}</v></c>`;
+    }
+    inn+=`<c r="AH${r1}" ${sAttr(sm1,33)}><f>${escXml(`+COUNTIF(C${r1}:AG${r1},"wo")+COUNTIF(C${r1}:AG${r1},"hp")`)}</f><v>0</v></c>`;
+    inn+=`<c r="AI${r1}" ${sAttr(sm1,34)}><f>${escXml(`+COUNTIF(C${r1}:AG${r1},"ab")+COUNTIF(C${r1}:AG${r1},"h")/2`)}</f><v>0</v></c>`;
+    inn+=`<c r="AJ${r1}" ${sAttr(sm1,35)}><f>${DAYS_IN_MONTH}-AI${r1}</f><v>0</v></c>`;
+    rows[r1]=`<row r="${r1}"${tmplAttrs[1]}>${inn}</row>`;
+
+    // intime
+    inn='';const sm2=tmpl[2];
+    inn+=`<c r="A${r2}" ${sAttr(sm2,0)} t="s"><v>${IDX_INTIME}</v></c>`;
+    inn+=`<c r="B${r2}" ${sAttr(sm2,1)}/>`;
+    for(let ci=2;ci<=32;ci++){
+      const col=idxToCol(ci),sa=sAttr(sm2,ci);
+      inn+=(ACTIVE_DAY_SET.has(ci)&&colT[ci])?`<c r="${col}${r2}" ${sa}><v>${colT[ci].ti}</v></c>`:`<c r="${col}${r2}" ${sa}/>`;
+    }
+    inn+=`<c r="AH${r2}" ${sAttr(sm2,33)}/>`;
+    rows[r2]=`<row r="${r2}"${tmplAttrs[2]}>${inn}</row>`;
+
+    // outtime
+    inn='';const sm3=tmpl[3];
+    inn+=`<c r="A${r3}" ${sAttr(sm3,0)} t="s"><v>${IDX_OUTTIME}</v></c>`;
+    inn+=`<c r="B${r3}" ${sAttr(sm3,1)}/>`;
+    for(let ci=2;ci<=32;ci++){
+      const col=idxToCol(ci),sa=sAttr(sm3,ci);
+      inn+=(ACTIVE_DAY_SET.has(ci)&&colT[ci])?`<c r="${col}${r3}" ${sa}><v>${colT[ci].to}</v></c>`:`<c r="${col}${r3}" ${sa}/>`;
+    }
+    inn+=`<c r="AH${r3}" ${sAttr(sm3,33)}/>`;
+    rows[r3]=`<row r="${r3}"${tmplAttrs[3]}>${inn}</row>`;
+
+    // total
+    inn='';const sm4=tmpl[4];
+    inn+=`<c r="A${r4}" ${sAttr(sm4,0)} t="s"><v>${IDX_TOTAL}</v></c>`;
+    inn+=`<c r="B${r4}" ${sAttr(sm4,1)}/>`;
+    for(let ci=2;ci<=32;ci++){
+      const col=idxToCol(ci),sa=sAttr(sm4,ci);
+      inn+=(ACTIVE_DAY_SET.has(ci)&&colT[ci])?`<c r="${col}${r4}" ${sa}><v>${colT[ci].tot}</v></c>`:`<c r="${col}${r4}" ${sa}/>`;
+    }
+    inn+=`<c r="AH${r4}" ${sAttr(sm4,33)}/>`;
+    rows[r4]=`<row r="${r4}"${tmplAttrs[4]}>${inn}</row>`;
+
+    return rows;
+  }
+
+  // ── process all KEPT blocks ───────────────────────────────────────────────
+  setP(40);let processed=0;
+  for(let i=0;i<blocks.length;i++){
+    const empName=blockAssign[i];
+    if(!empName)continue;
+    const{nameRow}=blocks[i];
+    const absent=sheet2[empName]||0;
+    const rows=buildBlock(nameRow,empName,absent);
+    for(const[rn,xml]of Object.entries(rows))rowMap[parseInt(rn)]={_raw:xml,attrs:'',inner:''};
+    processed++;
+    if(i%10===0)setP(40+Math.round(i/blocks.length*40));
+  }
+
+  const keptRows=rowOrder.filter(rn=>!deletedRows.has(rn));
+  const deletedSorted=[...deletedRows].sort((a,b)=>a-b);
+
+  function newRowNum(oldRn){
+    let lo=0,hi=deletedSorted.length;
+    while(lo<hi){const mid=(lo+hi)>>1;deletedSorted[mid]<=oldRn?lo=mid+1:hi=mid;}
+    return oldRn-lo;
+  }
+
+  const lastKeptOld=keptRows.length?keptRows[keptRows.length-1]:0;
+  let lastRowOld=lastKeptOld;
+
+  for(const newName of newBlocksNeeded){
+    matched.add(newName);
+    const sepRnOld=lastRowOld+1;
+    if(sepTmpl){
+      const si=sepTmpl.inner.replace(/<c r="([A-Z]+)\d+"/g,(_,c)=>`<c r="${c}${sepRnOld}"`);
+      rowMap[sepRnOld]={attrs:sepTmpl.attrs,inner:si};keptRows.push(sepRnOld);
+    }
+    const newNrOld=lastRowOld+2;
+    const rows=buildBlock(newNrOld,newName,sheet2[newName]||0);
+    for(const[rn,xml]of Object.entries(rows)){rowMap[parseInt(rn)]={_raw:xml,attrs:'',inner:''};keptRows.push(parseInt(rn));}
+    const closeSepOld=newNrOld+5;
+    if(sepTmpl){
+      const si=sepTmpl.inner.replace(/<c r="([A-Z]+)\d+"/g,(_,c)=>`<c r="${c}${closeSepOld}"`);
+      rowMap[closeSepOld]={attrs:sepTmpl.attrs,inner:si};keptRows.push(closeSepOld);
+    }
+    lastRowOld=newNrOld+5;processed++;
+  }
+
+  setP(82);log(`${processed} employees written, ${deletedNames.length} blocks removed`,'log-ok');
+
+  // ── rebuild sheet XML with renumbered rows ────────────────────────────────
+  const sortedKept=[...new Set(keptRows)].sort((a,b)=>a-b);
+  let newSheetData='';
+  for(const oldRn of sortedKept){
+    const r=rowMap[oldRn];if(!r)continue;
+    const newRn=newRowNum(oldRn);
+    let xml=r._raw?r._raw:`<row r="${oldRn}"${r.attrs}>${r.inner}</row>`;
+    xml=xml.replace(/(<row r=")(\d+)(")/,(_,a,__,b)=>a+newRn+b);
+    xml=xml.replace(/<c r="([A-Z]+)(\d+)"/g,(_,col,__)=>`<c r="${col}${newRn}"`);
+    newSheetData+=xml;
+  }
+
+  // ── update mergeCells with new row numbers ────────────────────────────────
+  let newS1suffix=s1suffix;
+  newS1suffix=newS1suffix.replace(/(<mergeCells[^>]*>)([\s\S]*?)(<\/mergeCells>)/,
+    (_,open,content,close)=>{
+      const newContent=content.replace(/ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/g,
+        (_,c1,r1,c2,r2)=>{
+          const nr1=newRowNum(parseInt(r1)),nr2=newRowNum(parseInt(r2));
+          return `ref="${c1}${nr1}:${c2}${nr2}"`;
+        }
+      );
+      return open+newContent+close;
+    }
+  );
+
+  const finalLastRow=newRowNum(lastRowOld);
+  let newS1=s1prefix+newSheetData+newS1suffix;
+  newS1=newS1.replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:AJ${finalLastRow}"/>`);
+
+  const finalSs=ssxml
+    .replace(/(<sst[^>]*\s)count="\d+"/, `$1count="${nextSs}"`)
+    .replace(/(<sst[^>]*\s)uniqueCount="\d+"/, `$1uniqueCount="${nextSs}"`);
+
+  // ── write output zip ──────────────────────────────────────────────────────
+  setP(93);log('Repacking zip…');
+  zip.file('xl/worksheets/sheet1.xml',newS1);
+  zip.file('xl/sharedStrings.xml',finalSs);
+  zip.remove('xl/calcChain.xml');
+
+  const outArr=await zip.generateAsync({type:'arraybuffer',compression:'DEFLATE',compressionOptions:{level:6}});
+  setP(100);log('Done — formatting preserved, unwanted blocks removed.','log-ok');
+
+  // ── verification UI ───────────────────────────────────────────────────────
+  const finalCount=Object.values(blockAssign).filter(Boolean).length+newBlocksNeeded.length;
+  const checks=[
+    {ok:finalCount===s2names.length,      text:`Employee count: ${finalCount} final = ${s2names.length} Sheet2`},
+    {ok:s2names.every(n=>matched.has(n)), text:`All Sheet2 names present in output`},
+    {ok:deletedNames.length>=0,           text:`${deletedNames.length} blocks removed (not in Sheet2)`},
+    {ok:newBlocksNeeded.length>=0,        text:`${newBlocksNeeded.length} new blocks added (from Sheet2)`},
+    {ok:true,                             text:`Days in month: ${DAYS_IN_MONTH} (AJ = ${DAYS_IN_MONTH}-AI)`},
+    {ok:true,                             text:`WO: ${woColsList.join(', ')} | HP: ${hpColsList.length?hpColsList.join(', '):'None'}`},
+    {ok:true,                             text:`InTime: ${$('inStart').value}–${$('inEnd').value} | OutTime: ${$('outStart').value}–${$('outEnd').value}`},
+    {ok:true,                             text:`COUNTIF formulas in AH, AI, AJ`},
+  ];
+  const grid=$('vgrid');grid.innerHTML='';
+  checks.forEach(c=>{
+    const d=document.createElement('div');d.className='vcheck';
+    d.innerHTML=`<span class="tick ${c.ok?'':'fail'}">${c.ok?'✓':'✗'}</span><span>${c.text}</span>`;
+    grid.appendChild(d);
+  });
+  $('resultSub').textContent=`${processed} employees · ${DAYS_IN_MONTH} days · ${deletedNames.length} removed · ${newBlocksNeeded.length} added`;
+
+  return new Blob([outArr],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+</script>
+</body>
+</html>

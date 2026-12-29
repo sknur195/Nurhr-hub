@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance, OT & Night-ED Automation Tool (v9)</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+  :root {
+    --primary: #1f4e78;
+    --primary-light: #2e6da4;
+    --accent: #0f766e;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --success: #15803d;
+    --warn: #b45309;
+    --danger: #b91c1c;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: linear-gradient(135deg, var(--primary), #163756);
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.3px; }
+  header p { margin: 3px 0 0; font-size: 0.82rem; opacity: 0.85; }
+  .nav-tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: all 0.2s;
+  }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+  .container { max-width: 1320px; margin: 20px auto; padding: 0 16px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+  .drop-zone {
+    border: 2px dashed #94a3b8;
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .drop-zone:hover, .drop-zone.loaded { border-color: var(--accent); background: #f0fdfa; }
+  .drop-zone input[type="file"] { display: none; }
+  .file-status { margin-top: 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .file-status.ok { color: var(--success); }
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    padding: 14px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.15s;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #166534; }
+  .btn-success:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f1f5f9; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; text-align: center; }
+  .stat-box .num { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+  .stat-box .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;
+  }
+  .form-group small { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+  .table-wrap { overflow-x: auto; max-height: 460px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; text-align: center; white-space: nowrap; }
+  th { background: #1e293b; color: #fff; position: sticky; top: 0; z-index: 2; }
+  td.left, th.left { text-align: left; }
+  .badge { padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 0.76rem; }
+  .b-P { background: #dcfce7; color: #166534; }
+  .b-H { background: #fef3c7; color: #92400e; }
+  .b-AB { background: #fee2e2; color: #991b1b; }
+  .b-WO { background: #e0e7ff; color: #3730a3; }
+  .b-HP { background: #fce7f3; color: #9d174d; }
+  .b-OT { background: #ccfbf1; color: #115e59; }
+  .b-ND { background: #f3e8ff; color: #6b21a8; }
+  .sub-tabs { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sub-tab {
+    padding: 6px 12px; border-radius: 5px; border: 1px solid var(--border);
+    background: #f8fafc; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+  }
+  .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .log-box {
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 14px;
+    font-size: 0.82rem; color: #78350f; margin-top: 12px; max-height: 160px; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Attendance, OT & Night/ED Automation Tool <span style="font-size:0.75rem;background:#0f766e;padding:2px 8px;border-radius:4px;vertical-align:middle;">v9</span></h1>
+    <p>Upload <strong>TIME RECORD.xlsx</strong> &amp; <strong>FOR SALARY.xlsx</strong> to auto-populate Attendance, OT &amp; Night-ED</p>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchPanel('processor', this)">1. Process &amp; Export</button>
+    <button class="tab-btn" onclick="switchPanel('settings', this)">2. Policy Settings</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- PANEL 1: PROCESSOR -->
+  <div id="panel-processor" class="panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Step 1: Upload "TIME RECORD" Workbook</h2>
+        <div class="drop-zone" id="dz-tr" onclick="document.getElementById('file-tr').click()">
+          <input type="file" id="file-tr" accept=".xlsx,.xls">
+          <div><strong>Click to Select TIME RECORD.xlsx</strong></div>
+          <div style="font-size:0.8rem;color:#64748b;margin-top:4px;">Reads Row-1 Dates, Emp. Code, InTime &amp; OutTime</div>
+          <div class="file-status" id="status-tr">No file selected</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Step 2: Upload "FOR SALARY" Workbook</h2>
+        <div class="drop-zone" id="dz-sal" onclick="document.getElementById('file-sal').click()">
+          <input type="file" id="file-sal" accept=".xlsx,.xls">
+          <div><strong>Click to Select FOR SALARY.xlsx</strong></div>
+          <div style="font-size:0.8rem;color:#64748b;margin-top:4px;">Preserves original borders, fonts &amp; formulas while updating values</div>
+          <div class="file-status" id="status-sal">No file selected</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-primary" id="btn-process" disabled onclick="runAutomation()">⚡ Process &amp; Calculate</button>
+        <button class="btn btn-success" id="btn-download" disabled onclick="downloadUpdatedExcel()">⬇ Download Updated FOR SALARY.xlsx</button>
+      </div>
+      <div style="font-size:0.82rem;color:#475569;">
+        Active Policy: <strong id="policy-badge"></strong>
+      </div>
+    </div>
+
+    <div id="results-area" style="display:none;">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="num" id="st-emp">0</div><div class="lbl">Master Employees</div></div>
+        <div class="stat-box"><div class="num" id="st-days">0</div><div class="lbl">Days Processed</div></div>
+        <div class="stat-box"><div class="num" id="st-p">0</div><div class="lbl">Total Present (P)</div></div>
+        <div class="stat-box"><div class="num" id="st-h">0</div><div class="lbl">Total Half-Day (H)</div></div>
+        <div class="stat-box"><div class="num" id="st-ot">0</div><div class="lbl">Total OT Hours</div></div>
+        <div class="stat-box"><div class="num" id="st-nd">0</div><div class="lbl">Total Night / ED</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Preview Updated Sheets</h2>
+        <div class="sub-tabs">
+          <button class="sub-tab active" onclick="renderPreview('ATTENDANCE', this)">ATTENDANCE</button>
+          <button class="sub-tab" onclick="renderPreview('OT', this)">OT (Overtime Hrs)</button>
+          <button class="sub-tab" id="tab-night-btn" onclick="renderPreview('NIGHT-ED', this)">ED-NIGHT / NIGHT-ED (Count)</button>
+          <input type="text" id="search-emp" placeholder="Filter by Code or Name..." onkeyup="renderPreview(currentPreviewSheet)" style="margin-left:auto;padding:5px 10px;border:1px solid #cbd5e1;border-radius:5px;font-size:0.82rem;">
+        </div>
+        <div class="table-wrap" id="preview-container"></div>
+        <div class="log-box" id="audit-log" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 2: SETTINGS -->
+  <div id="panel-settings" class="panel">
+    <div class="card">
+      <h2>Management Policy &amp; Duty Time Configuration</h2>
+      <p style="font-size:0.84rem;color:#475569;margin-top:0;">
+        Changes saved here persist automatically in your browser. Click <strong>Save Settings</strong> and re-run <strong>Process &amp; Calculate</strong> anytime.
+      </p>
+
+      <div class="settings-grid">
+        <!-- Category A -->
+        <div class="card" style="background:#f8fafc;margin:0;">
+          <h2 style="font-size:0.95rem;">Category "A" Rules</h2>
+          <div class="form-group">
+            <label>Eligible for Overtime (OT)?</label>
+            <select id="cfg-catA-ot">
+              <option value="NO" selected>NO (Attendance &amp; Night-ED only)</option>
+              <option value="YES">YES (Eligible for OT)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Late Arrival Half-Day Cutoff (InTime After)</label>
+            <input type="time" id="cfg-catA-late" value="10:46">
+            <small>InTime strictly after this time marks Attendance as "H"</small>
+          </div>
+          <div class="form-group">
+            <label>Minimum Spent Hours for Full Day ("P")</label>
+            <input type="number" step="0.1" id="cfg-catA-minHrs" value="5.5">
+            <small>5.5 = 5 hrs 30 mins. Less than this marks "H"</small>
+          </div>
+        </div>
+
+        <!-- Category B -->
+        <div class="card" style="background:#f8fafc;margin:0;">
+          <h2 style="font-size:0.95rem;">Category "B" Rules &amp; OT Exceptions</h2>
+          <div class="form-group">
+            <label>Eligible for Overtime (OT)?</label>
+            <select id="cfg-catB-ot">
+              <option value="YES" selected>YES (Eligible for Attendance, OT &amp; Night-ED)</option>
+              <option value="NO">NO</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Category "B" OT Excluded Employee Codes (Exceptions)</label>
+            <input type="text" id="cfg-no-ot-codes" placeholder="e.g. 0514, 0767, 1051">
+            <small>Comma-separated Emp. Codes in Category B who do NOT get OT (still get Attendance &amp; Night-ED)</small>
+          </div>
+          <div class="form-group">
+            <label>Late Arrival Half-Day Cutoff (InTime After)</label>
+            <input type="time" id="cfg-catB-late" value="11:00">
+            <small>InTime strictly after this time marks Attendance as "H"</small>
+          </div>
+          <div class="form-group">
+            <label>Minimum Spent Hours for Full Day ("P")</label>
+            <input type="number" step="0.1" id="cfg-catB-minHrs" value="4.5">
+            <small>4.5 = 4 hrs 30 mins. Less than this marks "H"</small>
+          </div>
+        </div>
+
+        <!-- OT & Rounding -->
+        <div class="card" style="background:#f8fafc;margin:0;">
+          <h2 style="font-size:0.95rem;">Overtime (OT) Rules</h2>
+          <div class="form-group">
+            <label>Standard Duty End / OT Base Time (Mon–Thu &amp; Sat)</label>
+            <input type="time" id="cfg-ot-base" value="17:30">
+            <small>Normal duty 09:00 to 17:30; OT counts from 17:30</small>
+          </div>
+          <div class="form-group">
+            <label>Standard OT Minimum Qualifying OutTime (Mon–Thu &amp; Sat)</label>
+            <input type="time" id="cfg-ot-qual" value="18:25">
+            <small>Must stay at least until 18:25 (55 mins past 17:30) to qualify</small>
+          </div>
+          <div class="form-group">
+            <label>Friday Duty End (OT Base) &amp; Minimum Qualifying OutTime</label>
+            <div style="display:flex;gap:8px;">
+              <input type="time" id="cfg-fri-base" value="18:00" title="Friday Duty End / OT Base">
+              <input type="time" id="cfg-fri-qual" value="18:55" title="Friday Qualifying OutTime">
+            </div>
+            <small>Friday duty ends 18:00 (so OutTime 19:00 = 1 hr OT; qualifies at 18:55)</small>
+          </div>
+          <div class="form-group">
+            <label>OT Rounding Thresholds (Minutes for 0.5 hr / 1.0 hr)</label>
+            <div style="display:flex;gap:8px;">
+              <input type="number" id="cfg-ot-halfMin" value="25" title="Minutes for 0.5 hr">
+              <input type="number" id="cfg-ot-fullMin" value="55" title="Minutes for 1.0 hr">
+            </div>
+            <small>Default: &ge;25 mins = +0.5 hr, &ge;55 mins = +1.0 hr</small>
+          </div>
+        </div>
+
+        <!-- Night Duty, Sunday, Holidays & Sandwich Policy -->
+        <div class="card" style="background:#f8fafc;margin:0;">
+          <h2 style="font-size:0.95rem;">Night Duty, Sunday, Holiday &amp; Sandwich Policy</h2>
+          <div class="form-group">
+            <label>Sandwich Policy (Sunday &amp; Holiday)</label>
+            <select id="cfg-sandwich">
+              <option value="YES" selected>ENABLED — Convert WO/HP to "AB" if Absent both before &amp; after</option>
+              <option value="NO">DISABLED — Always keep WO / HP</option>
+            </select>
+            <small>If employee is AB on both the working day before AND after Sunday/Holiday (and didn't work on it), WO/HP becomes "AB". If present on either side, keeps WO/HP.</small>
+          </div>
+          <div class="form-group">
+            <label>Night Duty OutTime Cutoff (Working Days)</label>
+            <input type="time" id="cfg-night-cutoff" value="21:25">
+            <small>OutTime &ge; 21:25 (or past midnight) converts OT to 1 Night-ED</small>
+          </div>
+          <div class="form-group">
+            <label>Sunday Attendance Entry (Default)</label>
+            <select id="cfg-sun-att">
+              <option value="WO" selected>Always "WO" (Even if employee attends duty)</option>
+              <option value="P">Mark "P" if worked</option>
+            </select>
+            <small>Sunday shows "WO" in Attendance + 1 in NIGHT-ED if punched</small>
+          </div>
+          <div class="form-group">
+            <label>Holiday Attendance Code (Default)</label>
+            <input type="text" id="cfg-hol-att" value="HP">
+            <small>Holiday dates show "HP" in Attendance (and +1 in NIGHT-ED if punched)</small>
+          </div>
+          <div class="form-group">
+            <label>Sunday / Holiday Extra Duty Punch Rule</label>
+            <select id="cfg-sun-single-punch">
+              <option value="YES" selected>Grant 1 Extra Duty if InTime OR OutTime punched (even if OutTime missed)</option>
+              <option value="NO">Require both InTime &amp; OutTime</option>
+            </select>
+            <small>e.g. Emp 0767 with 07:08 InTime gets 1 in NIGHT-ED even without OutTime</small>
+          </div>
+          <div class="form-group">
+            <label>Holiday Dates (Comma-Separated YYYY-MM-DD)</label>
+            <input type="text" id="cfg-holidays" placeholder="e.g. 2026-11-04, 2026-11-15">
+            <small>Shows "HP" in Attendance + 1 in NIGHT-ED if employee punches in</small>
+          </div>
+          <div class="form-group">
+            <label>Working-Day Single Punch Handling (InTime only, No OutTime)</label>
+            <select id="cfg-single-punch">
+              <option value="P" selected>Mark as P (No OT/Night)</option>
+              <option value="H">Mark as H (Half-Day)</option>
+              <option value="AB">Mark as AB (Absent)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:10px;">
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+        <button class="btn btn-outline" onclick="resetSettings()">↺ Reset to Default Policy</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let wbTR = null;
+let wbSal = null;
+let processedData = { ATTENDANCE: [], OT: [], 'NIGHT-ED': [] };
+let currentPreviewSheet = 'ATTENDANCE';
+
+const STORAGE_KEY = 'att_tool_cfg_v7';
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const DEFAULT_CFG = {
+  catA_ot: 'NO',
+  catA_late: '10:46',
+  catA_minHrs: 5.5,
+  catB_ot: 'YES',
+  no_ot_codes: '',
+  catB_late: '11:00',
+  catB_minHrs: 4.5,
+  ot_base: '17:30',
+  ot_qual: '18:25',
+  fri_base: '18:00',
+  fri_qual: '18:55',
+  ot_halfMin: 25,
+  ot_fullMin: 55,
+  sandwich: 'YES',
+  night_cutoff: '21:25',
+  sun_att: 'WO',
+  hol_att: 'HP',
+  sun_single_punch: 'YES',
+  holidays: '',
+  single_punch: 'P'
+};
+
+function loadSettings() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_CFG;
+  document.getElementById('cfg-catA-ot').value = saved.catA_ot;
+  document.getElementById('cfg-catA-late').value = saved.catA_late;
+  document.getElementById('cfg-catA-minHrs').value = saved.catA_minHrs;
+  document.getElementById('cfg-catB-ot').value = saved.catB_ot;
+  document.getElementById('cfg-no-ot-codes').value = saved.no_ot_codes || '';
+  document.getElementById('cfg-catB-late').value = saved.catB_late;
+  document.getElementById('cfg-catB-minHrs').value = saved.catB_minHrs;
+  document.getElementById('cfg-ot-base').value = saved.ot_base;
+  document.getElementById('cfg-ot-qual').value = saved.ot_qual;
+  document.getElementById('cfg-fri-base').value = saved.fri_base;
+  document.getElementById('cfg-fri-qual').value = saved.fri_qual;
+  document.getElementById('cfg-ot-halfMin').value = saved.ot_halfMin;
+  document.getElementById('cfg-ot-fullMin').value = saved.ot_fullMin;
+  document.getElementById('cfg-sandwich').value = saved.sandwich || 'YES';
+  document.getElementById('cfg-night-cutoff').value = saved.night_cutoff;
+  document.getElementById('cfg-sun-att').value = saved.sun_att || 'WO';
+  document.getElementById('cfg-hol-att').value = saved.hol_att || 'HP';
+  document.getElementById('cfg-sun-single-punch').value = saved.sun_single_punch || 'YES';
+  document.getElementById('cfg-holidays').value = saved.holidays;
+  document.getElementById('cfg-single-punch').value = saved.single_punch;
+  updatePolicyBadge(saved);
+  return saved;
+}
+
+function getCfg() {
+  return {
+    catA_ot: document.getElementById('cfg-catA-ot').value,
+    catA_late: document.getElementById('cfg-catA-late').value,
+    catA_minHrs: parseFloat(document.getElementById('cfg-catA-minHrs').value) || 5.5,
+    catB_ot: document.getElementById('cfg-catB-ot').value,
+    no_ot_codes: document.getElementById('cfg-no-ot-codes').value,
+    catB_late: document.getElementById('cfg-catB-late').value,
+    catB_minHrs: parseFloat(document.getElementById('cfg-catB-minHrs').value) || 4.5,
+    ot_base: document.getElementById('cfg-ot-base').value,
+    ot_qual: document.getElementById('cfg-ot-qual').value,
+    fri_base: document.getElementById('cfg-fri-base').value,
+    fri_qual: document.getElementById('cfg-fri-qual').value,
+    ot_halfMin: parseInt(document.getElementById('cfg-ot-halfMin').value, 10) || 25,
+    ot_fullMin: parseInt(document.getElementById('cfg-ot-fullMin').value, 10) || 55,
+    sandwich: document.getElementById('cfg-sandwich').value,
+    night_cutoff: document.getElementById('cfg-night-cutoff').value,
+    sun_att: document.getElementById('cfg-sun-att').value,
+    hol_att: (document.getElementById('cfg-hol-att').value || 'HP').trim().toUpperCase(),
+    sun_single_punch: document.getElementById('cfg-sun-single-punch').value,
+    holidays: document.getElementById('cfg-holidays').value,
+    single_punch: document.getElementById('cfg-single-punch').value
+  };
+}
+
+function saveSettings() {
+  const cfg = getCfg();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  updatePolicyBadge(cfg);
+  alert('Settings saved successfully!');
+}
+
+function resetSettings() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_CFG));
+  loadSettings();
+  alert('Settings reset to default management rules.');
+}
+
+function updatePolicyBadge(cfg) {
+  const exc = (cfg.no_ot_codes || '').trim();
+  const hols = (cfg.holidays || '').trim();
+  document.getElementById('policy-badge').textContent =
+    `Cat A (Late >${cfg.catA_late}, Min ${cfg.catA_minHrs}h, OT:${cfg.catA_ot}) | ` +
+    `Cat B (Late >${cfg.catB_late}, Min ${cfg.catB_minHrs}h, OT base ${cfg.ot_base} / Fri ${cfg.fri_base}, Night >=${cfg.night_cutoff}) | ` +
+    `Sandwich: ${cfg.sandwich} | Sun: ${cfg.sun_att}, Hol: ${cfg.hol_att || 'HP'}` +
+    (hols ? ` [${hols}]` : '') +
+    (exc ? ` | No-OT Codes: [${exc}]` : '');
+}
+
+function switchPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+document.getElementById('file-tr').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    wbTR = XLSX.read(evt.target.result, { type: 'array' });
+    document.getElementById('status-tr').textContent = '✓ Loaded: ' + file.name;
+    document.getElementById('status-tr').classList.add('ok');
+    document.getElementById('dz-tr').classList.add('loaded');
+    checkReady();
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+document.getElementById('file-sal').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    wbSal = XLSX.read(evt.target.result, {
+      type: 'array',
+      cellFormula: true,
+      cellStyles: true,
+      cellNF: true
+    });
+    document.getElementById('status-sal').textContent = '✓ Loaded: ' + file.name;
+    document.getElementById('status-sal').classList.add('ok');
+    document.getElementById('dz-sal').classList.add('loaded');
+    checkReady();
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+function checkReady() {
+  document.getElementById('btn-process').disabled = !(wbTR && wbSal);
+}
+
+function hhmmToMin(val) {
+  if (val === null || val === undefined) return null;
+  if (typeof val === 'number') {
+    const totalMins = Math.round(val * 24 * 60);
+    return totalMins % 1440;
+  }
+  const s = String(val).trim();
+  if (!s || s === '00:00' || s === '-') return null;
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+}
+
+function excelSerialToDate(serial) {
+  // Excel epoch Dec 30, 1899 -> 25569 days before Jan 1, 1970
+  const utcDays = Math.round(serial - 25569);
+  return new Date(utcDays * 86400 * 1000);
+}
+
+function parseCellDate(cell) {
+  if (!cell || cell.v === null || cell.v === undefined) return null;
+  if (typeof cell.v === 'number' && cell.v > 20000) {
+    return excelSerialToDate(cell.v);
+  }
+  if (cell.v instanceof Date) {
+    // Use local getters if SheetJS parsed an ISO string in local timezone, or UTC if already UTC
+    return new Date(Date.UTC(cell.v.getFullYear(), cell.v.getMonth(), cell.v.getDate()));
+  }
+  const s = String(cell.v).trim();
+  let m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/);
+  if (m) {
+    const d = parseInt(m[1], 10);
+    const mo = parseInt(m[2], 10) - 1;
+    let y = parseInt(m[3], 10);
+    if (y < 100) y += 2000;
+    return new Date(Date.UTC(y, mo, d));
+  }
+  m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m) {
+    return new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)));
+  }
+  return null;
+}
+
+function formatDateISO(dt) {
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatDateDisplay(dt) {
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  const y = String(dt.getUTCFullYear()).slice(-2);
+  const wd = DAY_NAMES[dt.getUTCDay()];
+  return `${d}-${m}-${y} (${wd})`;
+}
+
+function setCellPreserveStyle(ws, cellAddr, type, value) {
+  const existing = ws[cellAddr];
+  if (existing) {
+    existing.t = type;
+    existing.v = value;
+    delete existing.w;
+    delete existing.f;
+  } else {
+    const decoded = XLSX.utils.decode_cell(cellAddr);
+    const neighborLeft = ws[XLSX.utils.encode_cell({ r: decoded.r, c: Math.max(0, decoded.c - 1) })];
+    const neighborAbove = ws[XLSX.utils.encode_cell({ r: Math.max(0, decoded.r - 1), c: decoded.c })];
+    const templateStyle = (neighborLeft && neighborLeft.s) ? JSON.parse(JSON.stringify(neighborLeft.s))
+                        : (neighborAbove && neighborAbove.s) ? JSON.parse(JSON.stringify(neighborAbove.s))
+                        : undefined;
+    ws[cellAddr] = templateStyle ? { t: type, v: value, s: templateStyle } : { t: type, v: value };
+  }
+}
+
+function clearCellPreserveStyle(ws, cellAddr) {
+  const existing = ws[cellAddr];
+  if (existing) {
+    existing.t = 'z';
+    delete existing.v;
+    delete existing.w;
+    delete existing.f;
+  } else {
+    const decoded = XLSX.utils.decode_cell(cellAddr);
+    const neighborLeft = ws[XLSX.utils.encode_cell({ r: decoded.r, c: Math.max(0, decoded.c - 1) })];
+    const templateStyle = (neighborLeft && neighborLeft.s) ? JSON.parse(JSON.stringify(neighborLeft.s)) : undefined;
+    if (templateStyle) {
+      ws[cellAddr] = { t: 'z', s: templateStyle };
+    }
+  }
+}
+
+function detectSheetLayout(ws) {
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  let headerRow = 0;
+  for (let r = 0; r <= Math.min(5, range.e.r); r++) {
+    const c0 = ws[XLSX.utils.encode_cell({ r, c: 0 })];
+    const c2 = ws[XLSX.utils.encode_cell({ r, c: 2 })];
+    const v0 = c0 && c0.v !== null ? String(c0.v).trim().toUpperCase() : '';
+    const v2 = c2 && c2.v !== null ? String(c2.v).trim().toUpperCase() : '';
+    if (v0.includes('SL') || v2 === 'CODE') {
+      headerRow = r;
+      break;
+    }
+  }
+
+  let startRow = headerRow + 1;
+  const nextCodeCell = ws[XLSX.utils.encode_cell({ r: startRow, c: 2 })];
+  const nextDCell = ws[XLSX.utils.encode_cell({ r: startRow, c: 3 })];
+  const nextDVal = nextDCell && nextDCell.v ? String(nextDCell.v).trim().toUpperCase() : '';
+  if ((!nextCodeCell || !nextCodeCell.v) && ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'].includes(nextDVal)) {
+    startRow = headerRow + 2;
+  }
+
+  const cols = [];
+  let lastValidDate = null;
+  for (let c = 3; c <= range.e.c; c++) {
+    const cell = ws[XLSX.utils.encode_cell({ r: headerRow, c })];
+    // Only consider columns that actually have a date value or formula in the header row
+    const hasContent = cell && ((cell.v !== null && cell.v !== undefined && String(cell.v).trim() !== '') || cell.f);
+    if (!hasContent) continue;
+
+    let dt = parseCellDate(cell);
+    if (!dt && cell.f && lastValidDate) {
+      // Only increment if the cell explicitly contains a formula like =+D1+1
+      dt = new Date(lastValidDate.getTime() + 86400 * 1000);
+    }
+    if (dt) {
+      lastValidDate = dt;
+      cols.push({
+        c,
+        dt,
+        dayNum: dt.getUTCDate(),
+        weekday: dt.getUTCDay(), // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+        iso: formatDateISO(dt),
+        label: formatDateDisplay(dt)
+      });
+    }
+  }
+
+  return { headerRow, startRow, cols, maxRow: range.e.r };
+}
+
+function evaluateDay(code, cat, inMin, outMin, isSunday, isFriday, isHoliday, cfg, noOtSet) {
+  if (isHoliday) {
+    const holAtt = cfg.hol_att || 'HP';
+    const hasAnyPunch = (inMin !== null || outMin !== null);
+    const hasBothPunches = (inMin !== null && outMin !== null);
+
+    if (!hasAnyPunch) {
+      return { att: holAtt, ot: null, nd: null, isOff: true, workedOff: false };
+    }
+    const gotED = (cfg.sun_single_punch === 'YES') ? hasAnyPunch : hasBothPunches;
+    return { att: holAtt, ot: null, nd: gotED ? 1 : null, isOff: true, workedOff: true };
+  }
+
+  if (isSunday) {
+    const sunAtt = cfg.sun_att || 'WO';
+    const hasAnyPunch = (inMin !== null || outMin !== null);
+    const hasBothPunches = (inMin !== null && outMin !== null);
+
+    if (!hasAnyPunch) {
+      return { att: 'WO', ot: null, nd: null, isOff: true, workedOff: false };
+    }
+    const gotED = (cfg.sun_single_punch === 'YES') ? hasAnyPunch : hasBothPunches;
+    return { att: sunAtt, ot: null, nd: gotED ? 1 : null, isOff: true, workedOff: true };
+  }
+
+  // Regular Working Day (Mon-Sat)
+  if (inMin === null && outMin === null) {
+    return { att: 'AB', ot: null, nd: null, isOff: false, workedOff: false };
+  }
+  if (inMin !== null && outMin === null) {
+    return { att: cfg.single_punch, ot: null, nd: null, isOff: false, workedOff: false };
+  }
+
+  const adjOut = outMin >= inMin ? outMin : outMin + 1440;
+  const spentHrs = (adjOut - inMin) / 60.0;
+
+  const isCatA = (cat === 'A');
+  const lateCutoff = hhmmToMin(isCatA ? cfg.catA_late : cfg.catB_late);
+  const minFullHrs = isCatA ? cfg.catA_minHrs : cfg.catB_minHrs;
+
+  const isCodeExcludedFromOT = noOtSet.has(code);
+  const otEligible = !isCodeExcludedFromOT && ((isCatA ? cfg.catA_ot : cfg.catB_ot) === 'YES');
+
+  const att = (inMin > lateCutoff || spentHrs < minFullHrs) ? 'H' : 'P';
+
+  const nightCutoff = hhmmToMin(cfg.night_cutoff);
+  if (adjOut >= nightCutoff) {
+    return { att, ot: null, nd: 1, isOff: false, workedOff: false };
+  }
+
+  if (!otEligible) {
+    return { att, ot: null, nd: null, isOff: false, workedOff: false };
+  }
+
+  const otRef = hhmmToMin(isFriday ? cfg.fri_base : cfg.ot_base);
+  const otQual = hhmmToMin(isFriday ? cfg.fri_qual : cfg.ot_qual);
+
+  if (adjOut < otQual) {
+    return { att, ot: null, nd: null, isOff: false, workedOff: false };
+  }
+
+  const extraMins = adjOut - otRef;
+  const fullHrs = Math.floor(extraMins / 60);
+  const remMins = extraMins % 60;
+  let otVal = fullHrs;
+  if (remMins >= cfg.ot_fullMin) otVal += 1;
+  else if (remMins >= cfg.ot_halfMin) otVal += 0.5;
+
+  return { att, ot: otVal > 0 ? otVal : null, nd: null, isOff: false, workedOff: false };
+}
+
+function applySandwichRule(dayList) {
+  let i = 0;
+  while (i < dayList.length) {
+    if (dayList[i].isOff) {
+      let j = i;
+      while (j < dayList.length && dayList[j].isOff) {
+        j++;
+      }
+      const prevWorkDay = (i - 1 >= 0) ? dayList[i - 1] : null;
+      const nextWorkDay = (j < dayList.length) ? dayList[j] : null;
+
+      if (prevWorkDay && nextWorkDay && prevWorkDay.att === 'AB' && nextWorkDay.att === 'AB') {
+        for (let k = i; k < j; k++) {
+          if (!dayList[k].workedOff) {
+            dayList[k].att = 'AB';
+            dayList[k].sandwiched = true;
+          }
+        }
+      }
+      i = j;
+    } else {
+      i++;
+    }
+  }
+}
+
+function resolveTargetSheets(wb) {
+  const names = wb.SheetNames || [];
+  const findSheet = (matcher) => names.find(n => matcher(n.trim().toUpperCase()));
+
+  const masterName = findSheet(u => u === 'MASTER' || u.includes('MASTER'));
+  const attName    = findSheet(u => u === 'ATTENDANCE' || u.includes('ATTEND'));
+  const otName     = findSheet(u => u === 'OT' || u === 'OVERTIME');
+  const nightName  = findSheet(u =>
+    u === 'NIGHT-ED' || u === 'ED-NIGHT' || u === 'NIGHT/ED' || u === 'ED/NIGHT' ||
+    (u.includes('NIGHT') && u.includes('ED'))
+  );
+
+  return { masterName, attName, otName, nightName };
+}
+
+function runAutomation() {
+  const cfg = getCfg();
+  const logs = [];
+  let sandwichCount = 0;
+
+  // Resolve target sheet names dynamically (supports NIGHT-ED, ED-NIGHT, NIGHT/ED, etc.)
+  const sheetMap = resolveTargetSheets(wbSal);
+  if (!sheetMap.nightName) {
+    logs.push('Warning: Night/Extra Duty sheet (NIGHT-ED / ED-NIGHT) was not found in FOR SALARY workbook.');
+  } else {
+    const nightBtn = document.getElementById('tab-night-btn');
+    if (nightBtn) nightBtn.textContent = `${sheetMap.nightName} (Count)`;
+  }
+
+  // 1. Read MASTER sheet
+  const wsMaster = sheetMap.masterName ? wbSal.Sheets[sheetMap.masterName] : null;
+  if (!wsMaster) { alert('MASTER sheet not found in FOR SALARY workbook!'); return; }
+  const masterRows = XLSX.utils.sheet_to_json(wsMaster, { header: 1, defval: null });
+  const masterCat = {};
+  for (let r = 2; r < masterRows.length; r++) {
+    const code = String(masterRows[r][1] || '').trim();
+    const cat = String(masterRows[r][3] || 'B').trim().toUpperCase();
+    if (code) masterCat[code] = cat;
+  }
+
+  // 2. Read TIME RECORD sheet
+  const trSheetName = wbTR.SheetNames.includes('TIME RECORD') ? 'TIME RECORD' : wbTR.SheetNames[0];
+  const wsTR = wbTR.Sheets[trSheetName];
+  const trRows = XLSX.utils.sheet_to_json(wsTR, { header: 1, defval: null });
+
+  const dayColMap = {};
+  const row1 = trRows[0] || [];
+  for (let c = 1; c < row1.length; c++) {
+    const hdr = String(row1[c] || '').trim();
+    const m = hdr.match(/^(\d{1,2})\s*([A-Za-z]+)$/);
+    if (m) {
+      dayColMap[parseInt(m[1], 10)] = c;
+    }
+  }
+
+  const trRecords = {};
+  for (let r = 0; r < trRows.length; r++) {
+    const label = String((trRows[r] && trRows[r][0]) || '').trim();
+    if (label === 'Emp. Code:') {
+      const code = String(trRows[r][2] || '').trim();
+      const inRow = trRows[r + 2] || [];
+      const outRow = trRows[r + 3] || [];
+      trRecords[code] = { inRow, outRow };
+      if (!masterCat[code]) {
+        logs.push(`Code ${code} found in TIME RECORD but missing in MASTER (defaulted to Category B).`);
+      }
+    }
+  }
+
+  const holidaySet = new Set(
+    cfg.holidays.split(',').map(s => s.trim()).filter(Boolean)
+  );
+
+  const noOtSet = new Set(
+    (cfg.no_ot_codes || '').split(',').map(s => s.trim()).filter(Boolean)
+  );
+
+  const wsAtt = sheetMap.attName ? wbSal.Sheets[sheetMap.attName] : null;
+  if (!wsAtt) { alert('ATTENDANCE sheet not found in FOR SALARY workbook!'); return; }
+  const attLayout = detectSheetLayout(wsAtt);
+
+  const computedByEmp = {};
+
+  for (let r = attLayout.startRow; r <= attLayout.maxRow; r++) {
+    const codeCell = wsAtt[XLSX.utils.encode_cell({ r, c: 2 })];
+    if (!codeCell || !codeCell.v) continue;
+    const code = String(codeCell.v).trim();
+    const cat = masterCat[code] || 'B';
+    const empTR = trRecords[code];
+
+    const empDaySeq = [];
+    attLayout.cols.forEach(dc => {
+      const trCol = dayColMap[dc.dayNum];
+      if (trCol === undefined) return;
+
+      const isSun = (dc.weekday === 0);
+      const isFri = (dc.weekday === 5);
+      const isHol = holidaySet.has(dc.iso);
+
+      let res;
+      if (empTR) {
+        const inMin = hhmmToMin(empTR.inRow[trCol]);
+        const outMin = hhmmToMin(empTR.outRow[trCol]);
+        res = evaluateDay(code, cat, inMin, outMin, isSun, isFri, isHol, cfg, noOtSet);
+      } else {
+        const fallbackAtt = isHol ? (cfg.hol_att || 'HP') : (isSun ? 'WO' : 'AB');
+        res = { att: fallbackAtt, ot: null, nd: null, isOff: (isSun || isHol), workedOff: false };
+      }
+      empDaySeq.push({ dayNum: dc.dayNum, iso: dc.iso, label: dc.label, ...res });
+    });
+
+    if (cfg.sandwich === 'YES') {
+      applySandwichRule(empDaySeq);
+      empDaySeq.forEach(d => {
+        if (d.sandwiched) sandwichCount++;
+      });
+    }
+
+    const byCol = {};
+    empDaySeq.forEach(d => { byCol[d.c] = d; byCol[d.iso] = d; });
+    computedByEmp[code] = byCol;
+  }
+
+  if (sandwichCount > 0) {
+    logs.unshift(`Sandwich Policy applied: ${sandwichCount} Sunday/Holiday cell(s) converted to "AB" due to absence both before and after.`);
+  }
+
+  let statP = 0, statH = 0, statOT = 0, statND = 0;
+  const daysSet = new Set();
+
+  [
+    { key: 'ATTENDANCE', actualName: sheetMap.attName },
+    { key: 'OT', actualName: sheetMap.otName },
+    { key: 'NIGHT-ED', actualName: sheetMap.nightName }
+  ].forEach(({ key: sheetName, actualName }) => {
+    const ws = actualName ? wbSal.Sheets[actualName] : null;
+    if (!ws) return;
+    const layout = detectSheetLayout(ws);
+    const previewList = [];
+
+    for (let r = layout.startRow; r <= layout.maxRow; r++) {
+      const nameCell = ws[XLSX.utils.encode_cell({ r, c: 1 })];
+      const codeCell = ws[XLSX.utils.encode_cell({ r, c: 2 })];
+      if (!codeCell || !codeCell.v) continue;
+
+      const code = String(codeCell.v).trim();
+      const name = nameCell ? String(nameCell.v).trim() : '';
+      const cat = masterCat[code] || 'B';
+      const empDays = computedByEmp[code] || {};
+      const rowPreview = { code, name, cat, noOt: noOtSet.has(code), days: {} };
+
+      layout.cols.forEach(dc => {
+        const trCol = dayColMap[dc.dayNum];
+        if (trCol === undefined) return;
+        daysSet.add(dc.iso);
+
+        const res = empDays[dc.iso] || empDays[dc.c] || { att: 'AB', ot: null, nd: null };
+        const cellAddr = XLSX.utils.encode_cell({ r, c: dc.c });
+
+        if (sheetName === 'ATTENDANCE') {
+          setCellPreserveStyle(ws, cellAddr, 's', res.att);
+          rowPreview.days[dc.label] = res.att;
+          if (res.att === 'P') statP++;
+          if (res.att === 'H') statH++;
+        } else if (sheetName === 'OT') {
+          if (res.ot !== null) {
+            setCellPreserveStyle(ws, cellAddr, 'n', res.ot);
+            statOT += res.ot;
+          } else {
+            clearCellPreserveStyle(ws, cellAddr);
+          }
+          rowPreview.days[dc.label] = res.ot;
+        } else if (sheetName === 'NIGHT-ED') {
+          if (res.nd !== null) {
+            setCellPreserveStyle(ws, cellAddr, 'n', res.nd);
+            statND += res.nd;
+          } else {
+            clearCellPreserveStyle(ws, cellAddr);
+          }
+          rowPreview.days[dc.label] = res.nd;
+        }
+      });
+
+      previewList.push(rowPreview);
+    }
+    processedData[sheetName] = previewList;
+  });
+
+  document.getElementById('st-emp').textContent = Object.keys(masterCat).length;
+  document.getElementById('st-days').textContent = daysSet.size;
+  document.getElementById('st-p').textContent = statP;
+  document.getElementById('st-h').textContent = statH;
+  document.getElementById('st-ot').textContent = statOT;
+  document.getElementById('st-nd').textContent = statND;
+
+  const logBox = document.getElementById('audit-log');
+  if (logs.length > 0) {
+    logBox.style.display = 'block';
+    logBox.innerHTML = '<strong>Audit &amp; Policy Notes:</strong><br>' + logs.join('<br>');
+  } else {
+    logBox.style.display = 'none';
+  }
+
+  document.getElementById('results-area').style.display = 'block';
+  document.getElementById('btn-download').disabled = false;
+  renderPreview('ATTENDANCE');
+}
+
+function renderPreview(sheetName, btn) {
+  currentPreviewSheet = sheetName;
+  if (btn) {
+    document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const filter = (document.getElementById('search-emp').value || '').toLowerCase();
+  const rows = processedData[sheetName] || [];
+  if (rows.length === 0) return;
+
+  const dayHeaders = Object.keys(rows[0].days);
+  let html = '<table><thead><tr><th>Code</th><th class="left">Employee Name</th><th>Cat</th>';
+  dayHeaders.forEach(d => { html += `<th>${d}</th>`; });
+  html += '<th>Total</th></tr></thead><tbody>';
+
+  rows.forEach(r => {
+    if (filter && !r.code.toLowerCase().includes(filter) && !r.name.toLowerCase().includes(filter)) return;
+    const catLabel = r.noOt ? `${r.cat} (No-OT)` : r.cat;
+    html += `<tr><td><strong>${r.code}</strong></td><td class="left">${r.name}</td><td>${catLabel}</td>`;
+    let total = 0;
+    dayHeaders.forEach(d => {
+      const val = r.days[d];
+      if (val === null || val === undefined || val === '') {
+        html += '<td>-</td>';
+      } else if (sheetName === 'ATTENDANCE') {
+        if (val === 'P') total += 1;
+        else if (val === 'H') total += 0.5;
+        const badgeCls = ['P','H','AB','WO','HP'].includes(val) ? `b-${val}` : 'b-WO';
+        html += `<td><span class="badge ${badgeCls}">${val}</span></td>`;
+      } else if (sheetName === 'OT') {
+        total += Number(val);
+        html += `<td><span class="badge b-OT">${val}</span></td>`;
+      } else {
+        total += Number(val);
+        html += `<td><span class="badge b-ND">${val}</span></td>`;
+      }
+    });
+    html += `<td><strong>${total}</strong></td></tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('preview-container').innerHTML = html;
+}
+
+function downloadUpdatedExcel() {
+  if (!wbSal) return;
+  const today = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wbSal, `FOR_SALARY_UPDATED_${today}.xlsx`, {
+    bookType: 'xlsx',
+    cellStyles: true
+  });
+}
+
+loadSettings();
+</script>
+</body>
+</html>

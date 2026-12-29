@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumens India — Payslip Generator &amp; Mailer</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #1e293b;
+    --accent: #0f766e;
+    --accent-hover: #0d9488;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Roboto', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  header span.sub {
+    font-size: 12px;
+    color: #94a3b8;
+    display: block;
+    margin-top: 2px;
+  }
+  .toolbar {
+    background: var(--card);
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #fff;
+    padding: 9px 15px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .file-label:hover { background: var(--accent-hover); }
+  input[type="file"] { display: none; }
+  select, input[type="text"] {
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--text);
+  }
+  button {
+    padding: 9px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-mail { background: #059669; color: #fff; }
+  .btn-mail:hover:not(:disabled) { background: #047857; }
+  .btn-dark { background: #334155; color: #fff; }
+  .btn-dark:hover:not(:disabled) { background: #1e293b; }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+
+  .status-banner {
+    display: none;
+    margin: 12px 24px 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+  .status-banner.error {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fecaca;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 20px;
+    padding: 20px 24px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1024px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .sidebar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 150px);
+    overflow: hidden;
+  }
+  .sidebar-head {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .sidebar-head input {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .sidebar-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .emp-list {
+    overflow-y: auto;
+    flex: 1;
+  }
+  .emp-item {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .emp-item:hover { background: #f8fafc; }
+  .emp-item.active { background: #eff6ff; border-left: 3px solid #2563eb; }
+  .emp-info { flex: 1; min-width: 0; }
+  .emp-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .emp-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .emp-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .emp-dl {
+    padding: 4px 7px;
+    font-size: 11px;
+    background: #e2e8f0;
+    color: #1e293b;
+    border-radius: 4px;
+  }
+  .emp-dl:hover { background: #cbd5e1; }
+  .emp-mail-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+    background: #d1fae5;
+    color: #065f46;
+    border-radius: 4px;
+  }
+  .emp-mail-btn:hover { background: #a7f3d0; }
+  .emp-mail-btn.no-email { opacity: 0.45; background: #f1f5f9; color: #94a3b8; }
+
+  .preview-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+  }
+  .preview-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 70px 20px;
+    color: var(--muted);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    z-index: 9998;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-card {
+    background: #fff;
+    border-radius: 8px;
+    width: 640px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px 24px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+  .modal-card h3 { margin: 0 0 12px; font-size: 16px; }
+  .tabs-bar {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+  }
+  .tab-btn {
+    padding: 6px 12px;
+    font-size: 12.5px;
+    background: #f1f5f9;
+    color: #334155;
+    border-radius: 5px;
+  }
+  .tab-btn.active {
+    background: #2563eb;
+    color: #fff;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .form-grid label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; font-weight: 500; }
+  .form-grid input, .form-grid textarea, .form-grid select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .code-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  .helper-note {
+    font-size: 11.5px;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 8px 10px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Overlay */
+  #progressModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+  .progress-box {
+    background: #fff;
+    padding: 24px 30px;
+    border-radius: 10px;
+    width: 400px;
+    max-width: 90%;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+  .bar-wrap {
+    width: 100%;
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 14px 0 8px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.15s;
+  }
+
+  /* =========================================================
+     EXACT LUMENS INDIA PAYSLIP TEMPLATE STYLING (A4 LANDSCAPE)
+     ========================================================= */
+  .slip-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .payslip-sheet {
+    width: 1060px;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Roboto', 'Noto Sans Bengali', Arial, sans-serif;
+    padding: 16px 20px;
+    border: 1px solid #d1d5db;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  .ps-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 11px;
+    line-height: 1.32;
+    border-top: 1px solid #000000;
+    border-left: 1px solid #000000;
+  }
+  .ps-table td, .ps-table th {
+    border-right: 1px solid #000000;
+    border-bottom: 1px solid #000000;
+    padding: 4px 6px;
+    vertical-align: middle;
+    word-wrap: break-word;
+  }
+  .ps-logo-cell {
+    text-align: center;
+    background-color: #ffffff !important;
+    padding: 8px 8px !important;
+    vertical-align: middle !important;
+  }
+  .ps-logo-cell img {
+    width: 104px;
+    height: auto;
+    display: block;
+    margin: 0 auto 5px;
+  }
+  .ps-comp-title {
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    margin-bottom: 4px;
+    color: #000000;
+    line-height: 1.2;
+  }
+  .ps-comp-addr {
+    font-size: 10px;
+    line-height: 1.32;
+    color: #111111;
+  }
+  .bg-head {
+    background-color: #D9D9D9;
+    font-weight: 700;
+  }
+  .bg-sub {
+    background-color: #F3F3F3;
+    font-weight: 600;
+  }
+  .bg-total {
+    background-color: #D9D9D9;
+    font-weight: 700;
+  }
+  .txt-right { text-align: right; }
+  .txt-center { text-align: center; }
+  .txt-left { text-align: left; }
+  .fw-bold { font-weight: 700; }
+  .nowrap-num {
+    white-space: nowrap !important;
+    font-size: 11px;
+    letter-spacing: 0.1px;
+  }
+  .deduct-red {
+    color: #dc2626 !important;
+    font-weight: 700;
+  }
+  .net-green {
+    color: #15803d !important;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .bn {
+    font-family: 'Noto Sans Bengali', sans-serif;
+    font-weight: 400;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
+  .words-row td {
+    background-color: #F3F3F3;
+    font-weight: 700;
+    font-size: 11.5px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .note-row td {
+    font-style: italic;
+    font-size: 10.5px;
+    text-align: center;
+    padding: 5px 8px;
+    background: #ffffff;
+  }
+
+  #pdfRenderHost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 1060px;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -100;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>LUMENS INDIA — Payslip Generator &amp; Mailer</h1>
+    <span class="sub">Upload Monthly Salary Sheet (.xlsx) • Individual &amp; Bulk PDF • Password Protection • Email Dispatch</span>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <button class="btn-outline" style="background:#334155; color:#fff; border-color:#475569;" onclick="openSettings()">⚙ Settings, Security &amp; Email</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <label class="file-label" for="excelInput">
+    <span>📂 Upload Salary Sheet (.xlsx)</span>
+  </label>
+  <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+
+  <select id="sheetSelect" onchange="parseSelectedSheet()" disabled>
+    <option value="">Select Sheet Tab...</option>
+  </select>
+
+  <input type="text" id="monthOverride" placeholder="Month Override (e.g. OCTOBER’2026)" style="width:200px;" oninput="renderCurrentSlip()">
+
+  <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn-primary" id="btnDownloadSingle" onclick="downloadSinglePDF()" disabled>⬇ Download PDF</button>
+    <button class="btn-mail" id="btnSendSingleMail" onclick="sendSingleEmail()" disabled>✉ Send Mail</button>
+    <button class="btn-dark" id="btnBulkZip" onclick="downloadBulkZIP()" disabled>📦 Bulk ZIP</button>
+    <button class="btn-outline" id="btnBulkMerged" onclick="downloadBulkMergedPDF()" disabled>📄 Combined PDF</button>
+    <button class="btn-mail" id="btnBulkMail" onclick="sendBulkEmails()" disabled>📨 Bulk Send Mails</button>
+  </div>
+</div>
+
+<div id="statusBanner" class="status-banner"></div>
+
+<div class="main-grid">
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <input type="text" id="searchBox" placeholder="Search by Name, Code, or Email..." oninput="filterEmployees()">
+      <div class="sidebar-meta">
+        <label style="cursor:pointer; display:flex; align-items:center; gap:5px;">
+          <input type="checkbox" id="selectAllChk" checked onchange="toggleSelectAll(this.checked)"> Select All
+        </label>
+        <span id="empCountLabel">0 employees</span>
+      </div>
+    </div>
+    <div class="emp-list" id="empList">
+      <div style="padding:24px; text-align:center; color:#94a3b8; font-size:13px;">
+        Upload your Salary Sheet Excel file to load employee records.
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-panel">
+    <div class="preview-bar">
+      <div>
+        <strong id="previewTitle" style="font-size:15px;">Payslip Preview</strong>
+        <span id="previewSub" style="font-size:12px; color:var(--muted); margin-left:8px;"></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="previewEmailBadge" style="font-size:12px; color:#0f766e; font-weight:500;"></span>
+        <button class="btn-outline" id="btnPrevEmp" onclick="stepEmployee(-1)" disabled>◀ Prev</button>
+        <button class="btn-outline" id="btnNextEmp" onclick="stepEmployee(1)" disabled>Next ▶</button>
+      </div>
+    </div>
+
+    <div id="previewArea">
+      <div class="empty-state">
+        <h3 style="margin:0 0 8px; color:#334155;">No Salary Sheet Loaded</h3>
+        <p style="margin:0; font-size:13px;">Click <strong>Upload Salary Sheet (.xlsx)</strong> above. The tool automatically extracts only the required payslip columns and formats them into your official Lumens India bilingual payslip layout.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Progress Modal -->
+<div id="progressModal">
+  <div class="progress-box">
+    <h3 id="progressHeading" style="margin:0; font-size:16px;">Processing...</h3>
+    <div class="bar-wrap"><div class="bar-fill" id="progressBar"></div></div>
+    <div id="progressText" style="font-size:12px; color:#475569;">Preparing...</div>
+  </div>
+</div>
+
+<!-- Settings Modal (Tabbed: Company & PDF | Email & Attachment Body) -->
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal-card">
+    <h3>Settings — Company, PDF Security &amp; Email Dispatch</h3>
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('tabCompany', this)">🏢 Company &amp; PDF Security</button>
+      <button class="tab-btn" onclick="switchTab('tabEmail', this)">✉ Email Body &amp; Dispatch</button>
+    </div>
+
+    <!-- Tab 1: Company & PDF Security -->
+    <div id="tabCompany" class="tab-pane active">
+      <div class="form-grid">
+        <div style="grid-column: span 2; display:flex; align-items:center; gap:14px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:6px;">
+          <img id="cfgLogoPreview" src="" alt="Company Logo" style="width:68px; height:68px; object-fit:contain; background:#fff; border:1px solid #cbd5e1; border-radius:4px; padding:4px;">
+          <div style="flex:1;">
+            <label style="margin-bottom:4px;">Company Logo (PNG / JPG / SVG)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <label class="btn-outline" style="padding:6px 12px; font-size:12px; cursor:pointer; margin:0;" for="cfgLogoInput">🖼 Upload New Logo</label>
+              <input type="file" id="cfgLogoInput" accept="image/*" onchange="handleLogoUpload(event)">
+              <button type="button" class="btn-outline" style="padding:6px 10px; font-size:12px;" onclick="resetDefaultLogo()">↺ Reset Default</button>
+            </div>
+            <span style="font-size:11px; color:#64748b; display:block; margin-top:4px;">Saved automatically in your browser for future monthly payslips.</span>
+          </div>
+        </div>
+        <div>
+          <label>Company Name</label>
+          <input type="text" id="cfgCompany" value="LUMENS INDIA">
+        </div>
+        <div>
+          <label>File Naming Format</label>
+          <select id="cfgFileName">
+            <option value="NAME_MONTH">EmployeeName_MonthYear.pdf</option>
+            <option value="CODE_NAME_MONTH">EmpCode_EmployeeName_MonthYear.pdf</option>
+            <option value="NAME_ONLY">EmployeeName.pdf</option>
+          </select>
+        </div>
+        <div>
+          <label>PDF Password Protection</label>
+          <select id="cfgPdfPassword">
+            <option value="NONE">No Password (Open Directly)</option>
+            <option value="EMP_CODE">Employee Code (e.g. 0502)</option>
+            <option value="UAN">UAN Number</option>
+            <option value="CODE_YEAR">EmpCode + Year (e.g. 05022026)</option>
+          </select>
+        </div>
+        <div>
+          <label>Filter Status</label>
+          <select id="cfgStatusFilter">
+            <option value="ALL">All Rows with Employee Name</option>
+            <option value="ACTIVE">Active Employees Only</option>
+          </select>
+        </div>
+        <div style="grid-column: span 2;">
+          <label>Company Address</label>
+          <textarea id="cfgAddress" rows="3">Plot-45, 2nd Government Colony, Gangapur&#10;West Bengal- South 24 Parganas,&#10;Kolkata Leather Complex, Pin-743502</textarea>
+        </div>
+        <div style="grid-column: span 2;">
+          <label>Footer Note</label>
+          <input type="text" id="cfgFooter" value="*This is a computer-generated pay slip; no signature is required.">
+        </div>
+        <div style="grid-column: span 2;">
+          <label>Zero Display Mode</label>
+          <select id="cfgZeroMode">
+            <option value="TEMPLATE">Match Template (PF/ESIC/PT/Late=0, LWF/Loan blank)</option>
+            <option value="SHOW_ALL">Show 0 for All Numeric Fields</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Email Body & Dispatch -->
+    <div id="tabEmail" class="tab-pane">
+      <div class="helper-note">
+        <strong>How Email Dispatch Works:</strong><br>
+        • <strong>Direct Auto-Send (Recommended for Bulk):</strong> Paste your Google Apps Script Web App URL below to send emails directly with the PDF payslip attached automatically.<br>
+        • <strong>Default Mail App / Gmail Mode:</strong> If Web App URL is left blank, clicking <em>Send Mail</em> downloads the employee's PDF payslip and opens a pre-filled email draft (with To, Subject, and Body) ready to attach and send.
+      </div>
+      <div class="form-grid">
+        <div>
+          <label>Dispatch Mode</label>
+          <select id="cfgMailMode">
+            <option value="AUTO_OR_GMAIL">Auto-Send via Apps Script (Fallback to Gmail Web)</option>
+            <option value="GMAIL_WEB">Always Open Gmail Compose (Web)</option>
+            <option value="MAILTO">Always Open Default Mail App (mailto:)</option>
+          </select>
+        </div>
+        <div>
+          <label>CC Email (Optional)</label>
+          <input type="text" id="cfgMailCc" placeholder="e.g. hr@lumensleather.com">
+        </div>
+        <div style="grid-column: span 2;">
+          <label>Google Apps Script Web App URL (For Direct Background Sending with PDF Attachment)</label>
+          <input type="text" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/...../exec">
+        </div>
+        <div style="grid-column: span 2;">
+          <label>Email Subject Template <span style="font-weight:400;">(Placeholders: {{NAME}}, {{CODE}}, {{MONTH}}, {{NET}})</span></label>
+          <input type="text" id="cfgMailSubject" value="Payslip for {{MONTH}} — {{NAME}} ({{CODE}})">
+        </div>
+        <div style="grid-column: span 2;">
+          <label>Email Body Template <span style="font-weight:400;">(Placeholders: {{NAME}}, {{CODE}}, {{DESIGNATION}}, {{MONTH}}, {{NET}}, {{PASSWORD_HINT}})</span></label>
+          <textarea id="cfgMailBody" rows="6">Dear {{NAME}},
+
+Please find attached your salary slip for the month of {{MONTH}}.
+
+Employee Code: {{CODE}}
+Designation: {{DESIGNATION}}
+{{PASSWORD_HINT}}
+
+For any queries, please contact the HR Department.
+
+Warm Regards,
+HR &amp; Admin Department
+LUMENS INDIA</textarea>
+        </div>
+      </div>
+
+      <details style="margin-top:6px;">
+        <summary style="cursor:pointer; font-size:12px; color:#2563eb; font-weight:600;">📋 View Google Apps Script Code (Copy &amp; Deploy once for 1-Click Direct PDF Emailing)</summary>
+        <div class="code-box" id="gasSnippet">function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var pdfBytes = Utilities.base64Decode(data.pdfBase64);
+    var blob = Utilities.newBlob(pdfBytes, 'application/pdf', data.filename);
+    var opts = {
+      attachments: [blob],
+      name: 'Lumens India HR'
+    };
+    if (data.cc) opts.cc = data.cc;
+    MailApp.sendEmail(data.to, data.subject, data.body, opts);
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</div>
+      </details>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; border-top:1px solid #e2e8f0; padding-top:12px;">
+      <button class="btn-outline" onclick="closeSettings()">Close</button>
+      <button class="btn-primary" onclick="saveSettings()">Save &amp; Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- Single Mail Preview & Edit Modal -->
+<div id="mailComposeModal" class="modal-backdrop">
+  <div class="modal-card">
+    <h3>Send Payslip Email</h3>
+    <div class="form-grid">
+      <div>
+        <label>Recipient Email (To)</label>
+        <input type="text" id="composeTo" placeholder="employee@example.com">
+      </div>
+      <div>
+        <label>CC</label>
+        <input type="text" id="composeCc">
+      </div>
+      <div style="grid-column: span 2;">
+        <label>Subject</label>
+        <input type="text" id="composeSubject">
+      </div>
+      <div style="grid-column: span 2;">
+        <label>Message Body</label>
+        <textarea id="composeBody" rows="7"></textarea>
+      </div>
+      <div style="grid-column: span 2;">
+        <div class="helper-note" id="composeAttachInfo" style="margin:0;">Attachment: Payslip.pdf</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-outline" onclick="closeMailModal()">Cancel</button>
+      <button class="btn-mail" id="btnConfirmSendMail" onclick="confirmSendSingleMail()">✉ Send Email with PDF</button>
+    </div>
+  </div>
+</div>
+
+<div id="pdfRenderHost"></div>
+
+<script>
+const DEFAULT_LOGO_DATA_URI = "data:image/jpeg;base64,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KlrFDaAORe5QUcNSFL73lMGdk2q43gUhKZXagIM4ACVq7PQHNgweV6F0IPKsAf5Si2BW3W3T6vD8EHtHwr6XbXuOhwXquR0GoajX1GjeOxris0q+sGnTv7TalOFPISBY5SjR8e+MB3dPr9lA5LtX6sa0/nZfoeK+52rhoS4LHfFPhRBdyXB8oSnFzYpUjD1Pq8KMdDUSO4VGITbgxPlQHgT3bvgaFEvmcx0cF2qRmx715rupJ25Ina00zJDA/onv07+02ophsGEWk+VBqjOKgw246fX7KKrA8ueqUvv691PoSvudum/qWtyjbj5c1H2BiJSXOyKqf4wODV7z0dH2UNkYv0AvtgzHWgRaKe7HhKN+wlaopXzVk7Cpng9+mwKQ2g0JocABQOGHlGAChDobyRulIMSYxR1WkYM0FIQOADbJQRF1du1J+NRa4TXYvQTjmSeXGjNEsAIFDMFEJ+Z3zcabRMpf7huVHel0UvKZOfIm/ntzSgC3X6uJOSg6lDyLxBu2KnxWhywZ7/pc2/BhloSDtFjSM7XKGSSmThNYOaKA4tM96LUcjA4SpnIjvttR0OC10Dsv2znhVP2KkLJvayHev+VIbYIJFQcymBcSxFyEt6+j39AmwEtCMmkTZ/jF/wBC9BOdC4km5UzspkKgjzn4r6nDU50pF4EXAaasa0rE8QSY7Yp4TEnAxYsypscUzGigUhhte9Q0Llh7moe8bB8FQ/mf8w/XBMxenyKcokAmg2dkrKV4xbagEB5oAk3ks0azdihDzWph8JMnYKcqVZAMHoKvSyHiG1lqE9foyWQYj5p6/g6hMUWh+aQc/wDgv//aAAwDAQACAAMAAAAQ88887888+88888888E08hV88888888rZpR0888888888yud8888888888tL+88888880w4sF4w808890JfhYx/8ARdf/ACpQooXygAvhX/z4544qFVZ430/zzz21aq/8U13zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/8QAIREAAwACAgICAwAAAAAAAAAAAAERITEQQSAwUXFAUIH/2gAIAQMBAT8Q8L/vPB1nwvS99xvOLtPogV0vTtVkRia0yUFp00uiyWepq1Zjgul0M8tLHrZGaTk3+Gk3riOUjlJ3xrBYlTY1HC+N+a3NWJJO8Edm5hu8GPvwnBu9CgdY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";
+let activeLogoDataUri = DEFAULT_LOGO_DATA_URI;
+
+const MONTH_FULL_MAP = {
+  "JAN": "JANUARY", "JANUARY": "JANUARY",
+  "FEB": "FEBRUARY", "FEBRUARY": "FEBRUARY",
+  "MAR": "MARCH", "MARCH": "MARCH",
+  "APR": "APRIL", "APRIL": "APRIL",
+  "MAY": "MAY",
+  "JUN": "JUNE", "JUNE": "JUNE",
+  "JUL": "JULY", "JULY": "JULY",
+  "AUG": "AUGUST", "AUGUST": "AUGUST",
+  "SEP": "SEPTEMBER", "SEPT": "SEPTEMBER", "SEPTEMBER": "SEPTEMBER",
+  "OCT": "OCTOBER", "OCTOBER": "OCTOBER",
+  "NOV": "NOVEMBER", "NOVEMBER": "NOVEMBER",
+  "DEC": "DECEMBER", "DECEMBER": "DECEMBER"
+};
+
+let workbook = null;
+let allEmployees = [];
+let filteredEmployees = [];
+let selectedIndex = 0;
+let activeMailEmp = null;
+
+// Load persisted settings from localStorage
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('lumens_payslip_cfg_v6');
+  if (saved) {
+    try {
+      const cfg = JSON.parse(saved);
+      ['cfgCompany','cfgFileName','cfgPdfPassword','cfgStatusFilter','cfgAddress','cfgFooter','cfgZeroMode','cfgMailMode','cfgMailCc','cfgGasUrl','cfgMailSubject','cfgMailBody'].forEach(id => {
+        if (cfg[id] !== undefined && document.getElementById(id)) {
+          document.getElementById(id).value = cfg[id];
+        }
+      });
+      if (cfg.customLogo) {
+        activeLogoDataUri = cfg.customLogo;
+      }
+    } catch (e) {}
+  }
+  const prevImg = document.getElementById('cfgLogoPreview');
+  if (prevImg) prevImg.src = activeLogoDataUri;
+});
+
+function persistSettings() {
+  const cfg = {};
+  ['cfgCompany','cfgFileName','cfgPdfPassword','cfgStatusFilter','cfgAddress','cfgFooter','cfgZeroMode','cfgMailMode','cfgMailCc','cfgGasUrl','cfgMailSubject','cfgMailBody'].forEach(id => {
+    cfg[id] = document.getElementById(id).value;
+  });
+  cfg.customLogo = activeLogoDataUri;
+  localStorage.setItem('lumens_payslip_cfg_v6', JSON.stringify(cfg));
+}
+
+function handleLogoUpload(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const img = new Image();
+    img.onload = function() {
+      // Resize cleanly to max 320px width/height so localStorage stays lightweight and PDF renders crisply
+      const maxDim = 320;
+      let w = img.width;
+      let h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      activeLogoDataUri = canvas.toDataURL('image/png');
+      document.getElementById('cfgLogoPreview').src = activeLogoDataUri;
+      persistSettings();
+      renderCurrentSlip();
+      showStatus('Company logo updated and saved for future sessions.');
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetDefaultLogo() {
+  activeLogoDataUri = DEFAULT_LOGO_DATA_URI;
+  document.getElementById('cfgLogoPreview').src = activeLogoDataUri;
+  persistSettings();
+  renderCurrentSlip();
+  showStatus('Company logo reset to default.');
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+function showStatus(msg, isError = false) {
+  const el = document.getElementById('statusBanner');
+  el.textContent = msg;
+  el.className = 'status-banner' + (isError ? ' error' : '');
+  el.style.display = 'block';
+}
+
+function openSettings() { document.getElementById('settingsModal').style.display = 'flex'; }
+function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+function saveSettings() {
+  persistSettings();
+  closeSettings();
+  if (workbook) parseSelectedSheet();
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  if (typeof XLSX === 'undefined') {
+    showStatus('Excel library failed to load. Please check your internet connection and reload the page.', true);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = function() {
+    showStatus('Could not read the selected file. Please try again.', true);
+  };
+  reader.onload = function(evt) {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      workbook = XLSX.read(data, { type: 'array' });
+      const sel = document.getElementById('sheetSelect');
+      sel.innerHTML = '';
+      workbook.SheetNames.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      sel.disabled = false;
+
+      let preferred = workbook.SheetNames.find(n => /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s*\d{4}/i.test(n.trim()));
+      if (!preferred) {
+        preferred = workbook.SheetNames.find(n => !/audit|password|slip/i.test(n)) || workbook.SheetNames[0];
+      }
+      sel.value = preferred;
+      parseSelectedSheet();
+    } catch (err) {
+      console.error(err);
+      showStatus('Error reading Excel workbook: ' + err.message, true);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function normHeader(str) {
+  return String(str || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+}
+
+function numVal(v) {
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  if (typeof v === 'number') return isNaN(v) ? null : v;
+  const s = String(v).replace(/,/g, '').trim();
+  if (!s || s.startsWith('#') || s.toUpperCase() === 'NA' || s.toUpperCase() === 'N/A') return null;
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function strVal(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  if (s.toUpperCase() === 'NA' || s.toUpperCase() === 'N/A' || s.startsWith('#')) return '';
+  return s;
+}
+
+function formatNum(v, blankIfNull = false) {
+  if (v === null || v === undefined || v === '') return blankIfNull ? '' : '0';
+  const n = Number(v);
+  if (isNaN(n)) return blankIfNull ? '' : '0';
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+}
+
+function numberToIndianWords(num) {
+  num = Math.round(Number(num) || 0);
+  if (num === 0) return 'Rupees Zero Only';
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+    'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  function twoDigits(n) {
+    if (n < 20) return ones[n];
+    return tens[Math.floor(n / 10)] + (n % 10 ? '-' + ones[n % 10] : '');
+  }
+  function threeDigits(n) {
+    let res = '';
+    if (Math.floor(n / 100) > 0) {
+      res += ones[Math.floor(n / 100)] + ' Hundred';
+      if (n % 100 > 0) res += ' ';
+    }
+    if (n % 100 > 0) res += twoDigits(n % 100);
+    return res;
+  }
+
+  let parts = [];
+  const crore = Math.floor(num / 10000000);
+  num %= 10000000;
+  const lakh = Math.floor(num / 100000);
+  num %= 100000;
+  const thousand = Math.floor(num / 1000);
+  num %= 1000;
+
+  if (crore > 0) parts.push(threeDigits(crore) + ' Crore');
+  if (lakh > 0) parts.push(twoDigits(lakh) + ' Lakh');
+  if (thousand > 0) parts.push(twoDigits(thousand) + ' Thousand');
+  if (num > 0) parts.push(threeDigits(num));
+
+  return 'Rupees ' + parts.join(' ') + ' Only';
+}
+
+function parseSelectedSheet() {
+  const sheetName = document.getElementById('sheetSelect').value;
+  if (!workbook || !sheetName) return;
+  const ws = workbook.Sheets[sheetName];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+  if (rows.length < 2) {
+    showStatus(`Sheet "${sheetName}" appears empty.`, true);
+    return;
+  }
+
+  let headerStart = 0;
+  for (let r = 0; r < Math.min(6, rows.length); r++) {
+    const rowNorm = (rows[r] || []).map(normHeader);
+    if (rowNorm.includes('NAME') || rowNorm.includes('EMPLOYEE') || rowNorm.includes('EMPLOYEE NAME')) {
+      headerStart = r;
+      break;
+    }
+  }
+
+  const maxCols = Math.max(...rows.slice(headerStart, headerStart + 4).map(r => (r || []).length));
+  const colMap = {};
+
+  for (let c = 0; c < maxCols; c++) {
+    const h0 = normHeader(rows[headerStart]?.[c]);
+    const h1 = normHeader(rows[headerStart + 1]?.[c]);
+    const h2 = normHeader(rows[headerStart + 2]?.[c]);
+
+    if (h0 === 'EMP CODE' || h0 === 'EMPCODE' || h1 === 'CODE') colMap.empCode = c;
+    else if (h0 === 'NAME' || h0 === 'EMPLOYEE NAME' || h0 === 'EMPLOYEE') colMap.name = c;
+    else if (h0 === 'EMAIL ID' || h0 === 'EMAIL' || h0 === 'MAIL ID') {
+      if (colMap.email === undefined) colMap.email = c;
+    }
+    else if (h0 === 'EMAIL ID 1' || h0 === 'EMAIL 1' || h0 === 'PERSONAL EMAIL') {
+      colMap.emailAlt = c;
+    }
+    else if (h0 === 'STATUS' || h0 === 'EMPLOYMENT STATUS') colMap.status = c;
+    else if (h0 === 'DESIGNATION') colMap.designation = c;
+    else if (h0 === 'BANK NAME') colMap.bankName = c;
+    else if (h0.startsWith('ACCOUNT NO') || h0 === 'BANK A/C NO.') colMap.accountNo = c;
+    else if (h0 === 'UAN') colMap.uan = c;
+    else if (h0 === 'ESI NO.' || h0 === 'ESIC NO.') colMap.esic = c;
+    else if (h0 === 'MONTH') colMap.month = c;
+    else if (h0 === 'YEAR') colMap.year = c;
+    else if (h0 === 'TOTAL DAYS' || h0 === 'TOTAL WORKING DAYS') colMap.totalDays = c;
+    else if (h2 === 'SUNDAY/WEEK-OFF' || h2 === 'SUNDAY/WEEK OFF' || h1 === 'SUNDAY/WEEK-OFF') colMap.weekOff = c;
+    else if (h2 === 'HOLIDAY' || h2 === 'HOLIDAYS' || h1 === 'HOLIDAY') colMap.holidays = c;
+    else if (h2 === 'PRESENT DAYS' || h1 === 'PRESENT DAYS') colMap.presentDays = c;
+    else if (h0 === 'ABSENT') colMap.absent = c;
+    else if (h0 === 'COMP. OFF' || h0 === 'COMP OFF') colMap.compOff = c;
+    else if (h0 === 'LEAVE TAKEN') colMap.leaveTaken = c;
+    else if (h0 === 'PAYABLE DAYS') colMap.payableDays = c;
+    else if (
+      h0 === 'LEAVE BALANCE' || h1 === 'LEAVE BALANCE' || h2 === 'LEAVE BALANCE' ||
+      h0 === 'LEAVE BAL' || h2 === 'LEAVE BAL' ||
+      h2 === 'LATE DEDUCT' || h1 === 'LATE DEDUCT'
+    ) {
+      if (colMap.leaveBalance === undefined || h0.includes('LEAVE') || h1.includes('LEAVE') || h2.includes('LEAVE')) {
+        colMap.leaveBalance = c;
+      }
+    }
+
+    // Master Salary Components
+    else if (h2 === 'BASIC' || h2 === 'BASIC SALARY' || h0 === 'NEW BASIC') colMap.mBasic = c;
+    else if (h2 === 'HRA' || h0 === 'NEW HRA') colMap.mHra = c;
+    else if (h2 === 'TRANSPORT ALLOWANCE' || h0 === 'TRANSPORT ALLOWANCE') colMap.mTransport = c;
+    else if (h2 === 'FOOD ALLOWANCE' || h0 === 'FOOD ALLOWANCE') colMap.mFood = c;
+    else if (h2 === 'BOOKS & PERIODICALS' || h0 === 'BOOKS & PERIODICALS') colMap.mBooks = c;
+    else if (h2 === 'CHILD EDUCATION ALLOWANCE' || h0 === 'CHILD EDUCATION ALLOWANCE') colMap.mChildEdu = c;
+    else if (h2 === 'SPECIAL ALLOWANCE' || h0 === 'SPECIAL ALLOWANCE') colMap.mSpecial = c;
+    else if (h1 === 'TOTAL' && colMap.mTotal === undefined && c > 12 && c < 26) colMap.mTotal = c;
+
+    // Earned Salary Components
+    else if (h2 === 'EARN BASIC SALARY' || h1 === 'NEW BASIC') colMap.eBasic = c;
+    else if (h2 === 'EARN HRA' || h1 === 'NEW HRA') colMap.eHra = c;
+    else if (h2 === 'EARN TRANSPORT ALLOWANCE') colMap.eTransport = c;
+    else if (h2 === 'EARN FOOD ALLOWANCE') colMap.eFood = c;
+    else if (h2 === 'EARN BOOKS & PERIODICALS') colMap.eBooks = c;
+    else if (h2 === 'EARN CHILD EDUCATION ALLOWANCE') colMap.eChildEdu = c;
+    else if (h2 === 'EARN SPECIAL ALLOWANCE') colMap.eSpecial = c;
+    else if (h2 === 'ARREARS') colMap.eOthers = c;
+    else if (h1 === 'EARN GROSS') colMap.eGross = c;
+
+    // Deductions
+    else if (h2 === 'EMPLOYEE PF') colMap.dPf = c;
+    else if (h2 === 'EMPLOYEE ESI') colMap.dEsi = c;
+    else if (h2 === 'PT') colMap.dPt = c;
+    else if (h2 === 'TDS') colMap.dTds = c;
+    else if (h2 === 'SALARY ADVANCE') colMap.dAdvance = c;
+    else if (h2 === 'LATE DEDUCTION') colMap.dLate = c;
+    else if (h2 === 'OTHER') colMap.dOther = c;
+    else if (h1 === 'TOTAL DEDUCTION') colMap.dTotal = c;
+    else if (h0 === 'PAYABLE SALARY') colMap.netPayable = c;
+  }
+
+  const statusFilter = document.getElementById('cfgStatusFilter').value;
+  allEmployees = [];
+  const dataStartRow = headerStart + 3;
+
+  for (let r = dataStartRow; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row) continue;
+    const name = strVal(row[colMap.name]);
+    if (!name) continue;
+    const status = strVal(row[colMap.status]);
+    if (statusFilter === 'ACTIVE' && status && status.toUpperCase() !== 'ACTIVE') continue;
+
+    const rawMonth = strVal(row[colMap.month] ?? rows[headerStart + 2]?.[colMap.month] ?? '');
+    const rawYear = strVal(row[colMap.year] ?? rows[headerStart + 2]?.[colMap.year] ?? '');
+    const fullMonth = MONTH_FULL_MAP[rawMonth.toUpperCase()] || rawMonth.toUpperCase();
+    const monthLabel = fullMonth && rawYear ? `${fullMonth}’${rawYear}` : sheetName.toUpperCase();
+
+    const emailPrimary = strVal(row[colMap.email]);
+    const emailSecondary = strVal(row[colMap.emailAlt]);
+    const email = emailPrimary || emailSecondary;
+
+    const compOffVal = numVal(row[colMap.compOff]);
+    const leaveVal = numVal(row[colMap.leaveTaken]);
+    let availedLeave = null;
+    if (compOffVal !== null || leaveVal !== null) {
+      availedLeave = (compOffVal || 0) + (leaveVal || 0);
+    }
+
+    const advVal = numVal(row[colMap.dAdvance]);
+    const tdsVal = numVal(row[colMap.dTds]);
+    let loanAdvOther = null;
+    if (advVal !== null || tdsVal !== null) {
+      loanAdvOther = (advVal || 0) + (tdsVal || 0);
+    }
+
+    const mBasic = numVal(row[colMap.mBasic]) || 0;
+    const mHra = numVal(row[colMap.mHra]) || 0;
+    const mTransport = numVal(row[colMap.mTransport]) || 0;
+    const mFood = numVal(row[colMap.mFood]) || 0;
+    const mBooks = numVal(row[colMap.mBooks]) || 0;
+    const mChildEdu = numVal(row[colMap.mChildEdu]) || 0;
+    const mSpecial = numVal(row[colMap.mSpecial]) || 0;
+    const mTotal = numVal(row[colMap.mTotal]) ?? (mBasic + mHra + mTransport + mFood + mBooks + mChildEdu + mSpecial);
+
+    const eBasic = numVal(row[colMap.eBasic]) || 0;
+    const eHra = numVal(row[colMap.eHra]) || 0;
+    const eTransport = numVal(row[colMap.eTransport]) || 0;
+    const eFood = numVal(row[colMap.eFood]) || 0;
+    const eBooks = numVal(row[colMap.eBooks]) || 0;
+    const eChildEdu = numVal(row[colMap.eChildEdu]) || 0;
+    const eSpecial = numVal(row[colMap.eSpecial]) || 0;
+    const eOthers = numVal(row[colMap.eOthers]);
+    const eGross = numVal(row[colMap.eGross]) ?? (eBasic + eHra + eTransport + eFood + eBooks + eChildEdu + eSpecial + (eOthers || 0));
+
+    const dPf = numVal(row[colMap.dPf]) ?? 0;
+    const dEsi = numVal(row[colMap.dEsi]) ?? 0;
+    const dOther = numVal(row[colMap.dOther]);
+    const dPt = numVal(row[colMap.dPt]) ?? 0;
+    const dLate = numVal(row[colMap.dLate]) ?? 0;
+    const dTotal = numVal(row[colMap.dTotal]) ?? (dPf + dEsi + (dOther || 0) + dPt + (loanAdvOther || 0) + dLate);
+    const netPayable = numVal(row[colMap.netPayable]) ?? (eGross - dTotal);
+
+    allEmployees.push({
+      empCode: strVal(row[colMap.empCode]),
+      name,
+      email,
+      designation: strVal(row[colMap.designation]),
+      bankName: strVal(row[colMap.bankName]),
+      accountNo: strVal(row[colMap.accountNo]),
+      uan: strVal(row[colMap.uan]),
+      esic: strVal(row[colMap.esic]),
+      monthLabel,
+      year: rawYear,
+      totalDays: numVal(row[colMap.totalDays] ?? rows[headerStart + 2]?.[colMap.totalDays]),
+      presentDays: numVal(row[colMap.presentDays]),
+      holidays: numVal(row[colMap.holidays]),
+      weekOff: numVal(row[colMap.weekOff]),
+      absent: numVal(row[colMap.absent]),
+      availedLeave,
+      leaveBalance: numVal(row[colMap.leaveBalance]),
+      payableDays: numVal(row[colMap.payableDays]),
+      mBasic, mHra, mTransport, mFood, mBooks, mChildEdu, mSpecial, mTotal,
+      eBasic, eHra, eTransport, eFood, eBooks, eChildEdu, eSpecial, eOthers, eGross,
+      dPf, dEsi, dOther, dPt, loanAdvOther, dLate, dTotal, netPayable,
+      checked: true
+    });
+  }
+
+  selectedIndex = 0;
+  filterEmployees();
+  const hasData = allEmployees.length > 0;
+  document.getElementById('btnDownloadSingle').disabled = !hasData;
+  document.getElementById('btnSendSingleMail').disabled = !hasData;
+  document.getElementById('btnBulkZip').disabled = !hasData;
+  document.getElementById('btnBulkMerged').disabled = !hasData;
+  document.getElementById('btnBulkMail').disabled = !hasData;
+
+  const withEmailCount = allEmployees.filter(e => e.email).length;
+  if (hasData) {
+    showStatus(`Loaded ${allEmployees.length} employees from sheet "${sheetName}" (${withEmailCount} have email addresses).`);
+  } else {
+    showStatus(`No employee rows found in sheet "${sheetName}". Try selecting another tab from the dropdown.`, true);
+  }
+}
+
+function filterEmployees() {
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  filteredEmployees = allEmployees.filter(emp =>
+    emp.name.toLowerCase().includes(q) ||
+    emp.empCode.toLowerCase().includes(q) ||
+    emp.email.toLowerCase().includes(q)
+  );
+  if (selectedIndex >= filteredEmployees.length) selectedIndex = 0;
+  renderSidebar();
+  renderCurrentSlip();
+}
+
+function toggleSelectAll(checked) {
+  filteredEmployees.forEach(emp => emp.checked = checked);
+  renderSidebar();
+}
+
+function renderSidebar() {
+  const listEl = document.getElementById('empList');
+  document.getElementById('empCountLabel').textContent = `${filteredEmployees.length} employees`;
+  if (filteredEmployees.length === 0) {
+    listEl.innerHTML = '<div style="padding:20px; text-align:center; color:#94a3b8; font-size:13px;">No matching employees found.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filteredEmployees.map((emp, idx) => `
+    <div class="emp-item ${idx === selectedIndex ? 'active' : ''}" onclick="selectEmployee(${idx})">
+      <input type="checkbox" ${emp.checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleEmpCheck(${idx}, this.checked)">
+      <div class="emp-info">
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-sub">${emp.empCode ? emp.empCode + ' • ' : ''}₹${formatNum(emp.netPayable)}${emp.email ? ' • ' + emp.email : ''}</div>
+      </div>
+      <div class="emp-actions">
+        <button class="emp-dl" title="Download PDF for ${emp.name}" onclick="event.stopPropagation(); downloadEmpPDF(${idx})">PDF</button>
+        <button class="emp-mail-btn ${emp.email ? '' : 'no-email'}" title="${emp.email ? 'Send Email to ' + emp.email : 'No email in sheet (click to enter manually)'}" onclick="event.stopPropagation(); openMailModalForEmp(${idx})">✉</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleEmpCheck(idx, val) {
+  filteredEmployees[idx].checked = val;
+}
+
+function selectEmployee(idx) {
+  selectedIndex = idx;
+  renderSidebar();
+  renderCurrentSlip();
+}
+
+function stepEmployee(delta) {
+  if (filteredEmployees.length === 0) return;
+  selectedIndex = (selectedIndex + delta + filteredEmployees.length) % filteredEmployees.length;
+  renderSidebar();
+  renderCurrentSlip();
+}
+
+function buildPayslipHTML(emp) {
+  const company = document.getElementById('cfgCompany').value || 'LUMENS INDIA';
+  const addressLines = (document.getElementById('cfgAddress').value || '').split(/\r?\n/).join('<br>');
+  const footerNote = document.getElementById('cfgFooter').value || '*This is a computer-generated pay slip; no signature is required.';
+  const zeroMode = document.getElementById('cfgZeroMode').value;
+  const blankOpt = zeroMode === 'TEMPLATE';
+  const monthOverride = document.getElementById('monthOverride').value.trim();
+  const displayMonth = monthOverride || emp.monthLabel;
+
+  const words = numberToIndianWords(emp.netPayable);
+
+  return `
+  <div class="payslip-sheet">
+    <table class="ps-table">
+      <colgroup>
+        <col style="width: 17.5%;">
+        <col style="width: 6.5%;">
+        <col style="width: 5.5%;">
+        <col style="width: 13%;">
+        <col style="width: 9.5%;">
+        <col style="width: 8%;">
+        <col style="width: 8%;">
+        <col style="width: 17.5%;">
+        <col style="width: 14.5%;">
+      </colgroup>
+
+      <tr>
+        <td colspan="3" rowspan="5" class="ps-logo-cell">
+          <img src="${activeLogoDataUri}" alt="Logo">
+          <div class="ps-comp-title">${company}</div>
+          <div class="ps-comp-addr">${addressLines}</div>
+        </td>
+        <td class="bg-sub">Employee Name <span class="bn">(কর্মচারীর নাম)</span></td>
+        <td colspan="3" class="fw-bold">${emp.name}</td>
+        <td class="bg-sub">UAN No.<span class="bn">(ইউ এ এন)</span></td>
+        <td class="fw-bold nowrap-num">${emp.uan}</td>
+      </tr>
+
+      <tr>
+        <td class="bg-sub">Designation<span class="bn">(পদ)</span></td>
+        <td colspan="3" class="fw-bold">${emp.designation}</td>
+        <td class="bg-sub">ESIC No. <span class="bn">(ই এস আই সি)</span></td>
+        <td class="fw-bold nowrap-num">${emp.esic}</td>
+      </tr>
+
+      <tr>
+        <td class="bg-sub">Bank Name <span class="bn">(ব্যাংকের নাম)</span></td>
+        <td colspan="3" class="fw-bold">${emp.bankName}</td>
+        <td class="bg-sub">Bank A/C No.<br><span class="bn">ব্যাঙ্ক একাউন্ট নম্বর</span></td>
+        <td class="fw-bold nowrap-num">${emp.accountNo}</td>
+      </tr>
+
+      <tr class="txt-center">
+        <td colspan="2" class="bg-head">Components</td>
+        <td class="bg-head">Salary</td>
+        <td class="bg-head">Earnings</td>
+        <td colspan="2" class="bg-head">Deductions</td>
+      </tr>
+
+      <tr>
+        <td colspan="2">Basic <span class="bn">(বেসিক)</span></td>
+        <td class="txt-center">${formatNum(emp.mBasic)}</td>
+        <td class="txt-center">${formatNum(emp.eBasic)}</td>
+        <td>Provident Fund <span class="bn">(প্রভিডেন্ট ফান্ড)</span></td>
+        <td class="txt-center">${formatNum(emp.dPf)}</td>
+      </tr>
+
+      <tr>
+        <td class="bg-sub">Pay slip for the month <span class="bn">(মাসের জন্য বেতন স্লিপ)</span></td>
+        <td colspan="2" class="bg-head txt-center">${displayMonth}</td>
+        <td colspan="2">House Rent Allowance <span class="bn">(বাড়ি ভাড়া)</span></td>
+        <td class="txt-center">${formatNum(emp.mHra)}</td>
+        <td class="txt-center">${formatNum(emp.eHra)}</td>
+        <td>ESIC <span class="bn">(কর্মচারী রাষ্ট্র বীমা)</span></td>
+        <td class="txt-center">${formatNum(emp.dEsi)}</td>
+      </tr>
+
+      <tr>
+        <td>Total Days in Month- <span class="bn">(এক মাসে মোট দিন)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.totalDays, true)}</td>
+        <td></td>
+        <td colspan="2">Transport Allowance <span class="bn">(পরিবহন ভাতা)</span></td>
+        <td class="txt-center">${formatNum(emp.mTransport)}</td>
+        <td class="txt-center">${formatNum(emp.eTransport)}</td>
+        <td>Labour Welfare Fund/Other<span class="bn">(লেবার ওয়েলফেয়ার ফান্ড/অন্যান্য)</span></td>
+        <td class="txt-center">${formatNum(emp.dOther, blankOpt)}</td>
+      </tr>
+
+      <tr>
+        <td>Present Days <span class="bn">(উপস্থিত)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.presentDays, true)}</td>
+        <td></td>
+        <td colspan="2">Child Education Allowance <span class="bn">(শিশু শিক্ষা ভাতা)</span></td>
+        <td class="txt-center">${formatNum(emp.mChildEdu)}</td>
+        <td class="txt-center">${formatNum(emp.eChildEdu)}</td>
+        <td>P.TAX (<span class="bn">(প্রফেশনাল ট্যাক্স)</span>)</td>
+        <td class="txt-center">${formatNum(emp.dPt)}</td>
+      </tr>
+
+      <tr>
+        <td>Holidays <span class="bn">(ছুটি)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.holidays, true)}</td>
+        <td></td>
+        <td colspan="2">Books &amp; Periodicals Allowance<span class="bn">(বই ও সাময়িকী ভাতা)</span></td>
+        <td class="txt-center">${formatNum(emp.mBooks)}</td>
+        <td class="txt-center">${formatNum(emp.eBooks)}</td>
+        <td>Loan/Advance, Other <span class="bn">(ঋণ/অগ্রিম, অন্যান্য)</span></td>
+        <td class="txt-center">${formatNum(emp.loanAdvOther, blankOpt)}</td>
+      </tr>
+
+      <tr>
+        <td>Sundays/Week Off <span class="bn">(প্রাপ্য উইকলি অফ)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.weekOff, true)}</td>
+        <td></td>
+        <td colspan="2">Food Allowance <span class="bn">(খাদ্য ভাতা)</span></td>
+        <td class="txt-center">${formatNum(emp.mFood)}</td>
+        <td class="txt-center">${formatNum(emp.eFood)}</td>
+        <td>Late Deduction <span class="bn">(বিলম্ব বাবদ)</span></td>
+        <td class="txt-center">${formatNum(emp.dLate)}</td>
+      </tr>
+
+      <tr>
+        <td>Absent <span class="bn">(অনুপস্থিত)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.absent, true)}</td>
+        <td></td>
+        <td colspan="2">Special Allowance <span class="bn">(বিশেষ ভাতা)</span></td>
+        <td class="txt-center">${formatNum(emp.mSpecial)}</td>
+        <td class="txt-center">${formatNum(emp.eSpecial)}</td>
+        <td rowspan="2" class="bg-sub">Total Deductions <span class="bn">(মোট বাদ)</span></td>
+        <td rowspan="2" class="bg-sub txt-center deduct-red">${formatNum(emp.dTotal)}</td>
+      </tr>
+      <tr>
+        <td>Availed Comp Off/Leave Taken <span class="bn">(কম্প অফ/ছুটি নেওয়া হয়েছে)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.availedLeave, true)}</td>
+        <td></td>
+        <td colspan="2">Others <span class="bn">(অন্যান্য)</span></td>
+        <td class="txt-center">${formatNum(emp.eOthers, blankOpt)}</td>
+        <td class="txt-center">${formatNum(emp.eOthers, blankOpt)}</td>
+      </tr>
+
+      <tr>
+        <td>Leave Balance <span class="bn">(অবশিষ্ট ছুটি)</span></td>
+        <td class="txt-center fw-bold">${formatNum(emp.leaveBalance, true)}</td>
+        <td></td>
+        <td rowspan="2" class="bg-total">Gross Salary ₹ <span class="bn">(মোট বেতন)</span></td>
+        <td rowspan="2" class="bg-total txt-center">${formatNum(emp.mTotal)}</td>
+        <td rowspan="2" class="bg-total">Gross Earnings ₹ <span class="bn">(প্রাপ্য বেতন)</span></td>
+        <td rowspan="2" class="bg-total txt-center">${formatNum(emp.eGross)}</td>
+        <td rowspan="2" class="bg-total">Net Payable ₹<span class="bn">(প্রদত্ত বেতন)</span></td>
+        <td rowspan="2" class="bg-total txt-center net-green">${formatNum(emp.netPayable)}</td>
+      </tr>
+      <tr>
+        <td class="bg-sub">Payable Days <span class="bn">(প্রদত্ত দিন)</span></td>
+        <td class="bg-sub txt-center fw-bold">${formatNum(emp.payableDays, true)}</td>
+        <td></td>
+      </tr>
+
+      <tr class="words-row">
+        <td colspan="9">${words}</td>
+      </tr>
+
+      <tr class="note-row">
+        <td colspan="9">${footerNote}</td>
+      </tr>
+    </table>
+  </div>`;
+}
+
+function renderCurrentSlip() {
+  const area = document.getElementById('previewArea');
+  const prevBtn = document.getElementById('btnPrevEmp');
+  const nextBtn = document.getElementById('btnNextEmp');
+
+  if (filteredEmployees.length === 0) {
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    document.getElementById('previewTitle').textContent = 'Payslip Preview';
+    document.getElementById('previewSub').textContent = '';
+    document.getElementById('previewEmailBadge').textContent = '';
+    return;
+  }
+
+  prevBtn.disabled = filteredEmployees.length <= 1;
+  nextBtn.disabled = filteredEmployees.length <= 1;
+
+  const emp = filteredEmployees[selectedIndex];
+  document.getElementById('previewTitle').textContent = `${emp.name} ${emp.empCode ? '(' + emp.empCode + ')' : ''}`;
+  document.getElementById('previewSub').textContent = `Showing ${selectedIndex + 1} of ${filteredEmployees.length}`;
+  document.getElementById('previewEmailBadge').textContent = emp.email ? `✉ ${emp.email}` : '⚠ No Email in Sheet';
+
+  area.innerHTML = `<div class="slip-wrapper">${buildPayslipHTML(emp)}</div>`;
+}
+
+function sanitizeFilename(str) {
+  return String(str || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').trim();
+}
+
+function getPdfFileName(emp) {
+  const mode = document.getElementById('cfgFileName').value;
+  const monthOverride = document.getElementById('monthOverride').value.trim();
+  const m = sanitizeFilename((monthOverride || emp.monthLabel).replace(/’/g, '_'));
+  const name = sanitizeFilename(emp.name);
+  const code = sanitizeFilename(emp.empCode);
+
+  if (mode === 'CODE_NAME_MONTH' && code) return `${code}_${name}_${m}.pdf`;
+  if (mode === 'NAME_ONLY') return `${name}.pdf`;
+  return `${name}_${m}.pdf`;
+}
+
+function getEmployeePassword(emp) {
+  const mode = document.getElementById('cfgPdfPassword').value;
+  if (mode === 'EMP_CODE') return emp.empCode || '';
+  if (mode === 'UAN') return emp.uan || '';
+  if (mode === 'CODE_YEAR') return (emp.empCode || '') + (emp.year || '');
+  return '';
+}
+
+function getPasswordHintText(emp) {
+  const mode = document.getElementById('cfgPdfPassword').value;
+  if (mode === 'EMP_CODE') return 'PDF Password: Your Employee Code';
+  if (mode === 'UAN') return 'PDF Password: Your 12-digit UAN Number';
+  if (mode === 'CODE_YEAR') return 'PDF Password: Your Employee Code + Year (e.g., 05022026)';
+  return '';
+}
+
+async function waitForFontsAndImages(container) {
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+  const imgs = Array.from(container.querySelectorAll('img'));
+  await Promise.all(imgs.map(img => {
+    if (img.complete) return Promise.resolve();
+    return new Promise(res => { img.onload = res; img.onerror = res; });
+  }));
+}
+
+async function renderSlipCanvas(emp) {
+  const host = document.getElementById('pdfRenderHost');
+  host.style.opacity = '1';
+  host.innerHTML = buildPayslipHTML(emp);
+  const el = host.firstElementChild;
+  await waitForFontsAndImages(el);
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+
+  const canvas = await html2canvas(el, {
+    scale: 2.5,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    logging: false,
+    width: el.offsetWidth,
+    height: el.offsetHeight,
+    windowWidth: 1200,
+    onclone: (clonedDoc) => {
+      const clonedHost = clonedDoc.getElementById('pdfRenderHost');
+      if (clonedHost) clonedHost.style.opacity = '1';
+      clonedDoc.querySelectorAll('.bn').forEach(node => {
+        node.style.fontFamily = "'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif";
+        node.style.letterSpacing = '0px';
+        node.style.wordSpacing = '0px';
+      });
+    }
+  });
+
+  host.style.opacity = '0';
+  host.innerHTML = '';
+  return canvas;
+}
+
+function addCanvasPageToPdf(pdf, canvas) {
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  const margin = 8;
+  const maxW = pageW - margin * 2;
+  const maxH = pageH - margin * 2;
+
+  const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+  const imgW = canvas.width * ratio;
+  const imgH = canvas.height * ratio;
+  const x = (pageW - imgW) / 2;
+  const y = margin;
+
+  const imgData = canvas.toDataURL('image/png');
+  pdf.addImage(imgData, 'PNG', x, y, imgW, imgH, undefined, 'FAST');
+}
+
+async function generateEmployeePdfBlob(emp) {
+  const { jsPDF } = window.jspdf;
+  const canvas = await renderSlipCanvas(emp);
+  const pwd = getEmployeePassword(emp);
+  const opts = { orientation: 'landscape', unit: 'mm', format: 'a4' };
+  if (pwd) {
+    opts.encryption = {
+      userPassword: pwd,
+      ownerPassword: pwd + '_LUMENS',
+      userPermissions: ['print', 'copy']
+    };
+  }
+  const pdf = new jsPDF(opts);
+  addCanvasPageToPdf(pdf, canvas);
+  return pdf.output('blob');
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function triggerDownloadBlob(blob, filename) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
+
+async function downloadSinglePDF() {
+  if (filteredEmployees.length === 0) return;
+  await downloadEmpPDF(selectedIndex);
+}
+
+async function downloadEmpPDF(idx) {
+  const emp = filteredEmployees[idx];
+  if (!emp) return;
+  const blob = await generateEmployeePdfBlob(emp);
+  triggerDownloadBlob(blob, getPdfFileName(emp));
+}
+
+async function downloadBulkZIP() {
+  const targets = filteredEmployees.filter(e => e.checked);
+  if (targets.length === 0) {
+    alert('Please select at least one employee checkbox in the sidebar.');
+    return;
+  }
+
+  const modal = document.getElementById('progressModal');
+  const bar = document.getElementById('progressBar');
+  const txt = document.getElementById('progressText');
+  const heading = document.getElementById('progressHeading');
+  modal.style.display = 'flex';
+  heading.textContent = `Generating ${targets.length} Individual PDFs...`;
+
+  const zip = new JSZip();
+  const usedNames = new Set();
+
+  for (let i = 0; i < targets.length; i++) {
+    const emp = targets[i];
+    const pct = Math.round(((i + 1) / targets.length) * 100);
+    bar.style.width = pct + '%';
+    txt.textContent = `Processing (${i + 1}/${targets.length}): ${emp.name}`;
+
+    let fname = getPdfFileName(emp);
+    if (usedNames.has(fname)) {
+      fname = fname.replace(/\.pdf$/i, `_${emp.empCode || i + 1}.pdf`);
+    }
+    usedNames.add(fname);
+
+    const pdfBlob = await generateEmployeePdfBlob(emp);
+    zip.file(fname, pdfBlob);
+  }
+
+  txt.textContent = 'Compressing ZIP archive...';
+  const monthOverride = document.getElementById('monthOverride').value.trim();
+  const zipLabel = sanitizeFilename((monthOverride || targets[0].monthLabel).replace(/’/g, '_'));
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  triggerDownloadBlob(zipBlob, `Lumens_India_Payslips_${zipLabel}.zip`);
+
+  modal.style.display = 'none';
+  bar.style.width = '0%';
+}
+
+async function downloadBulkMergedPDF() {
+  const targets = filteredEmployees.filter(e => e.checked);
+  if (targets.length === 0) {
+    alert('Please select at least one employee checkbox in the sidebar.');
+    return;
+  }
+
+  const modal = document.getElementById('progressModal');
+  const bar = document.getElementById('progressBar');
+  const txt = document.getElementById('progressText');
+  const heading = document.getElementById('progressHeading');
+  modal.style.display = 'flex';
+  heading.textContent = `Building Combined PDF (${targets.length} Pages)...`;
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+  for (let i = 0; i < targets.length; i++) {
+    const emp = targets[i];
+    const pct = Math.round(((i + 1) / targets.length) * 100);
+    bar.style.width = pct + '%';
+    txt.textContent = `Rendering page ${i + 1}/${targets.length}: ${emp.name}`;
+
+    if (i > 0) pdf.addPage('a4', 'landscape');
+    const canvas = await renderSlipCanvas(emp);
+    addCanvasPageToPdf(pdf, canvas);
+  }
+
+  const monthOverride = document.getElementById('monthOverride').value.trim();
+  const label = sanitizeFilename((monthOverride || targets[0].monthLabel).replace(/’/g, '_'));
+  pdf.save(`Lumens_India_All_Payslips_${label}.pdf`);
+
+  modal.style.display = 'none';
+  bar.style.width = '0%';
+}
+
+/* =========================================================
+   EMAIL TEMPLATE & DISPATCH LOGIC
+   ========================================================= */
+function fillMailTemplate(tpl, emp) {
+  const monthOverride = document.getElementById('monthOverride').value.trim();
+  const displayMonth = monthOverride || emp.monthLabel;
+  return String(tpl || '')
+    .replace(/\{\{NAME\}\}/g, emp.name || '')
+    .replace(/\{\{CODE\}\}/g, emp.empCode || '')
+    .replace(/\{\{DESIGNATION\}\}/g, emp.designation || '')
+    .replace(/\{\{MONTH\}\}/g, displayMonth)
+    .replace(/\{\{NET\}\}/g, formatNum(emp.netPayable))
+    .replace(/\{\{PASSWORD_HINT\}\}/g, getPasswordHintText(emp));
+}
+
+function sendSingleEmail() {
+  if (filteredEmployees.length === 0) return;
+  openMailModalForEmp(selectedIndex);
+}
+
+function openMailModalForEmp(idx) {
+  const emp = filteredEmployees[idx];
+  if (!emp) return;
+  activeMailEmp = emp;
+
+  document.getElementById('composeTo').value = emp.email || '';
+  document.getElementById('composeCc').value = document.getElementById('cfgMailCc').value || '';
+  document.getElementById('composeSubject').value = fillMailTemplate(document.getElementById('cfgMailSubject').value, emp);
+  document.getElementById('composeBody').value = fillMailTemplate(document.getElementById('cfgMailBody').value, emp);
+
+  const fname = getPdfFileName(emp);
+  const pwd = getEmployeePassword(emp);
+  document.getElementById('composeAttachInfo').textContent =
+    `Attachment: ${fname}` + (pwd ? ` (Password Protected: ${pwd})` : '');
+
+  document.getElementById('mailComposeModal').style.display = 'flex';
+}
+
+function closeMailModal() {
+  document.getElementById('mailComposeModal').style.display = 'none';
+  activeMailEmp = null;
+}
+
+async function dispatchEmailForEmployee(emp, to, cc, subject, body) {
+  const mode = document.getElementById('cfgMailMode').value;
+  const gasUrl = document.getElementById('cfgGasUrl').value.trim();
+  const filename = getPdfFileName(emp);
+  const pdfBlob = await generateEmployeePdfBlob(emp);
+
+  if ((mode === 'AUTO_OR_GMAIL' && gasUrl) || (mode === 'AUTO' && gasUrl)) {
+    const pdfBase64 = await blobToBase64(pdfBlob);
+    const resp = await fetch(gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ to, cc, subject, body, filename, pdfBase64 })
+    });
+    const resJson = await resp.json();
+    if (resJson.status !== 'ok') {
+      throw new Error(resJson.message || 'Apps Script failed to send email.');
+    }
+    return 'SENT_DIRECT';
+  }
+
+  triggerDownloadBlob(pdfBlob, filename);
+
+  if (mode === 'MAILTO') {
+    const mailtoUrl = `mailto:${encodeURIComponent(to)}?cc=${encodeURIComponent(cc)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(mailtoUrl, '_blank');
+    return 'OPENED_MAILTO';
+  } else {
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&cc=${encodeURIComponent(cc)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(gmailUrl, '_blank');
+    return 'OPENED_GMAIL';
+  }
+}
+
+async function confirmSendSingleMail() {
+  if (!activeMailEmp) return;
+  const to = document.getElementById('composeTo').value.trim();
+  if (!to) {
+    alert('Please enter a valid recipient email address.');
+    return;
+  }
+  const cc = document.getElementById('composeCc').value.trim();
+  const subject = document.getElementById('composeSubject').value;
+  const body = document.getElementById('composeBody').value;
+
+  const btn = document.getElementById('btnConfirmSendMail');
+  btn.disabled = true;
+  btn.textContent = 'Generating PDF & Sending...';
+
+  try {
+    const result = await dispatchEmailForEmployee(activeMailEmp, to, cc, subject, body);
+    if (result === 'SENT_DIRECT') {
+      showStatus(`Email with attached PDF sent directly to ${activeMailEmp.name} (${to}).`);
+    } else {
+      showStatus(`Downloaded "${getPdfFileName(activeMailEmp)}" and opened email draft for ${to}. Simply attach the downloaded PDF and click Send.`);
+    }
+    closeMailModal();
+  } catch (err) {
+    alert('Error sending email: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✉ Send Email with PDF';
+  }
+}
+
+async function sendBulkEmails() {
+  const selected = filteredEmployees.filter(e => e.checked);
+  const targets = selected.filter(e => e.email);
+  if (targets.length === 0) {
+    alert('None of the selected employees have an email address in the Email ID column of the Excel sheet.');
+    return;
+  }
+
+  const gasUrl = document.getElementById('cfgGasUrl').value.trim();
+  if (!gasUrl) {
+    alert('For 1-click Bulk Email Dispatch with PDF attachments, please paste your Google Apps Script Web App URL inside "⚙ Settings -> Email Body & Dispatch" first.\n\nFor individual emails without Apps Script, click the green "✉ Send Mail" button.');
+    openSettings();
+    return;
+  }
+
+  if (!confirm(`Send payslip PDFs via email to ${targets.length} employees who have email IDs?`)) return;
+
+  const modal = document.getElementById('progressModal');
+  const bar = document.getElementById('progressBar');
+  const txt = document.getElementById('progressText');
+  const heading = document.getElementById('progressHeading');
+  modal.style.display = 'flex';
+  heading.textContent = `Sending ${targets.length} Payslip Emails...`;
+
+  const cc = document.getElementById('cfgMailCc').value.trim();
+  const subjTpl = document.getElementById('cfgMailSubject').value;
+  const bodyTpl = document.getElementById('cfgMailBody').value;
+
+  let sentCount = 0;
+  let failed = [];
+
+  for (let i = 0; i < targets.length; i++) {
+    const emp = targets[i];
+    const pct = Math.round(((i + 1) / targets.length) * 100);
+    bar.style.width = pct + '%';
+    txt.textContent = `Sending (${i + 1}/${targets.length}): ${emp.name} (${emp.email})`;
+
+    try {
+      const subject = fillMailTemplate(subjTpl, emp);
+      const body = fillMailTemplate(bodyTpl, emp);
+      await dispatchEmailForEmployee(emp, emp.email, cc, subject, body);
+      sentCount++;
+    } catch (err) {
+      failed.push(`${emp.name}: ${err.message}`);
+    }
+  }
+
+  modal.style.display = 'none';
+  bar.style.width = '0%';
+
+  if (failed.length === 0) {
+    showStatus(`Successfully emailed ${sentCount} payslip PDFs!`);
+  } else {
+    showStatus(`Sent ${sentCount} emails. Failed (${failed.length}): ${failed.join('; ')}`, true);
+  }
+}
+</script>
+</body>
+</html>

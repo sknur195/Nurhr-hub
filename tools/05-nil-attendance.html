@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Attendance Automation Tool</title>
+  <!-- Load SheetJS for processing Excel spreadsheets -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1976d2;
+      --primary-dark: #0d47a1;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --border: #dcdfe6;
+      --text: #2c3e50;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .header h1 {
+      color: var(--primary-dark);
+      font-size: 26px;
+      margin-bottom: 6px;
+    }
+    .header p {
+      color: #606266;
+      font-size: 14px;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 22px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+    .form-group label {
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #34495e;
+    }
+    .form-group input, 
+    .form-group textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, 
+    .form-group textarea:focus {
+      border-color: var(--primary);
+    }
+    .form-group textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+    .date-row {
+      display: flex;
+      gap: 12px;
+    }
+    .date-row .form-group {
+      flex: 1;
+    }
+    .btn-container {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+    }
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: var(--primary-dark);
+    }
+    button.btn-secondary {
+      background-color: #4b5563;
+    }
+    button.btn-secondary:hover {
+      background-color: #374151;
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .status-msg.success { color: #2e7d32; }
+    .status-msg.error { color: #d32f2f; }
+    
+    .table-container {
+      overflow-x: auto;
+      margin-top: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+    th, td {
+      border: 1px solid #e0e0e0;
+      padding: 9px 12px;
+    }
+    th {
+      background-color: #e8f0fe;
+      color: #1a73e8;
+      font-weight: 600;
+      text-align: center;
+    }
+    td.center {
+      text-align: center;
+    }
+    tbody tr:hover {
+      background-color: #f9fafb;
+    }
+    .count-badge {
+      font-weight: 700;
+      color: #0b8043;
+      background: #e6f4ea;
+      padding: 3px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .breakdown-text {
+      color: #6b7280;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .part-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1f2937;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Monthly Employee Attendance Automation</h1>
+    <p>Upload monthly attendance Excel, specify employee IDs and date range to calculate Monday–Saturday counts.</p>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <!-- 1. Excel File Upload -->
+      <div class="form-group">
+        <label for="fileInput">1. Upload Attendance Sheet (.xlsx / .xls)</label>
+        <input type="file" id="fileInput" accept=".xlsx, .xls">
+        <div id="fileStatus" class="status-msg"></div>
+      </div>
+
+      <!-- 2. Date Selection -->
+      <div class="form-group">
+        <label>2. Select Date Period (From & To)</label>
+        <div class="date-row">
+          <div class="form-group">
+            <label for="fromDate" style="font-weight: normal; font-size: 12px;">From Date:</label>
+            <input type="date" id="fromDate">
+          </div>
+          <div class="form-group">
+            <label for="toDate" style="font-weight: normal; font-size: 12px;">To Date:</label>
+            <input type="date" id="toDate">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Employee IDs Paste Area -->
+    <div class="form-group" style="margin-top: 16px;">
+      <label for="empIds">3. Paste Specific Employee IDs (one per line, comma or space separated)</label>
+      <textarea id="empIds" placeholder="0514&#10;0522&#10;0540&#10;0744&#10;0810&#10;0811&#10;0812&#10;2562&#10;2599&#10;1724&#10;0539"></textarea>
+    </div>
+
+    <!-- 4. Action Buttons -->
+    <div class="btn-container">
+      <button onclick="processAttendance()">Generate Attendance Count</button>
+      <button class="btn-secondary" onclick="exportToExcel()">Download Excel Result</button>
+      <button class="btn-secondary" onclick="copyTableToClipboard()">Copy Table</button>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div class="card" id="resultCard" style="display: none;">
+    <h2 style="font-size: 18px; margin-bottom: 12px;">Attendance Results</h2>
+    <div id="resultsOutput"></div>
+  </div>
+</div>
+
+<script>
+  let parsedEmployees = []; // Holds master sheet employee data { id, name, attendanceMap: { 'YYYY-MM-DD': 'P' } }
+  let availableDates = [];   // List of Date objects found in sheet
+  let lastGeneratedData = [];
+
+  // 1. Read Excel file using SheetJS
+  document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const statusDiv = document.getElementById('fileStatus');
+    if (!file) return;
+
+    statusDiv.textContent = 'Reading Excel file...';
+    statusDiv.className = 'status-msg';
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      try {
+        const data = new Uint8Array(event.target.result);
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        
+        // Convert to 2D array
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, dateNF: 'YYYY-MM-DD' });
+
+        if (!rows || rows.length < 2) {
+          throw new Error('The uploaded sheet is empty or invalid.');
+        }
+
+        // Identify header row and date columns
+        // In your sheet, row 0 contains dates (e.g. 2026-09-01) and columns CODE / NAME
+        let headerRowIdx = -1;
+        let idColIdx = -1;
+        let nameColIdx = -1;
+        let dateColMap = {}; // colIdx -> 'YYYY-MM-DD'
+
+        for (let r = 0; r < Math.min(rows.length, 5); r++) {
+          const row = rows[r];
+          for (let c = 0; c < row.length; c++) {
+            const val = String(row[c] || '').trim().toUpperCase();
+            if (val === 'CODE' || val === 'EMP. ID' || val === 'EMP ID' || val === 'EMP_ID') idColIdx = c;
+            if (val === 'NAME' || val === 'EMPLOYEE NAME') nameColIdx = c;
+          }
+          if (idColIdx !== -1) {
+            headerRowIdx = r;
+            break;
+          }
+        }
+
+        if (idColIdx === -1) {
+          // Fallback based on sample structure: NAME is col 1, CODE is col 2
+          idColIdx = 2;
+          nameColIdx = 1;
+          headerRowIdx = 0;
+        }
+
+        const headerRow = rows[headerRowIdx];
+        availableDates = [];
+
+        for (let c = 0; c < headerRow.length; c++) {
+          const val = headerRow[c];
+          if (!val) continue;
+
+          // Attempt to parse date
+          let dateObj = null;
+          if (val instanceof Date && !isNaN(val)) {
+            dateObj = val;
+          } else {
+            const strVal = String(val).trim();
+            // Match YYYY-MM-DD or MM/DD/YYYY or DD-MM-YYYY
+            const d = new Date(strVal);
+            if (!isNaN(d) && d.getFullYear() > 2000 && d.getFullYear() < 2100) {
+              dateObj = d;
+            }
+          }
+
+          if (dateObj) {
+            const dateStr = formatDateKey(dateObj);
+            dateColMap[c] = dateStr;
+            availableDates.push(dateStr);
+          }
+        }
+
+        availableDates.sort();
+
+        // Extract employee rows
+        parsedEmployees = [];
+        for (let r = headerRowIdx + 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row || !row[idColIdx]) continue;
+
+          const rawId = String(row[idColIdx]).trim();
+          // Skip non-employee rows like headers or day names
+          if (rawId === '' || rawId.toUpperCase() === 'CODE' || rawId.toUpperCase() === 'SUNDAY') continue;
+
+          const empName = nameColIdx !== -1 && row[nameColIdx] ? String(row[nameColIdx]).trim() : '';
+          const attendanceMap = {};
+
+          for (const [colIdx, dateStr] of Object.entries(dateColMap)) {
+            const code = row[colIdx] ? String(row[colIdx]).trim().toUpperCase() : '';
+            attendanceMap[dateStr] = code;
+          }
+
+          parsedEmployees.push({
+            id: rawId,
+            cleanId: cleanEmpId(rawId),
+            name: empName,
+            attendance: attendanceMap
+          });
+        }
+
+        // Set default date range if available
+        if (availableDates.length > 0) {
+          document.getElementById('fromDate').value = availableDates[0];
+          document.getElementById('toDate').value = availableDates[availableDates.length - 1];
+        }
+
+        statusDiv.textContent = `✓ Loaded ${parsedEmployees.length} employees and ${availableDates.length} date columns successfully!`;
+        statusDiv.className = 'status-msg success';
+      } catch (err) {
+        console.error(err);
+        statusDiv.textContent = 'Error parsing sheet: ' + err.message;
+        statusDiv.className = 'status-msg error';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  function formatDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function cleanEmpId(id) {
+    // Keep raw string stripped of extra spaces, preserving leading zeroes
+    return String(id).trim().replace(/^0+/, '') || '0';
+  }
+
+  function formatDisplayDate(dateStr) {
+    const [y, m, d] = dateStr.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${d}-${months[parseInt(m,10)-1]}-${y}`;
+  }
+
+  // 2. Split date range into Monday-to-Saturday sub-intervals
+  function getMonSatPeriods(startDateStr, endDateStr) {
+    const start = new Date(startDateStr);
+    const end = new Date(endDateStr);
+    const periods = [];
+
+    let cur = new Date(start);
+    let currentPeriod = [];
+
+    while (cur <= end) {
+      const dayOfWeek = cur.getDay(); // 0 is Sunday, 1 is Monday ... 6 is Saturday
+
+      if (dayOfWeek === 0) {
+        // Sunday: close current Monday-Saturday batch if active
+        if (currentPeriod.length > 0) {
+          periods.push({
+            start: currentPeriod[0],
+            end: currentPeriod[currentPeriod.length - 1],
+            dates: [...currentPeriod]
+          });
+          currentPeriod = [];
+        }
+      } else {
+        // Monday through Saturday
+        currentPeriod.push(formatDateKey(cur));
+      }
+
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    if (currentPeriod.length > 0) {
+      periods.push({
+        start: currentPeriod[0],
+        end: currentPeriod[currentPeriod.length - 1],
+        dates: [...currentPeriod]
+      });
+    }
+
+    return periods;
+  }
+
+  // 3. Process Calculation
+  function processAttendance() {
+    if (parsedEmployees.length === 0) {
+      alert('Please upload an attendance Excel sheet first.');
+      return;
+    }
+
+    const fromDate = document.getElementById('fromDate').value;
+    const toDate = document.getElementById('toDate').value;
+    const rawIds = document.getElementById('empIds').value.trim();
+
+    if (!fromDate || !toDate) {
+      alert('Please select both From and To dates.');
+      return;
+    }
+    if (new Date(fromDate) > new Date(toDate)) {
+      alert('From Date cannot be later than To Date.');
+      return;
+    }
+
+    // Parse IDs
+    const targetIds = rawIds.split(/[\n, ]+/)
+      .map(id => id.trim())
+      .filter(id => id.length > 0);
+
+    if (targetIds.length === 0) {
+      alert('Please paste at least one Employee ID.');
+      return;
+    }
+
+    // Get weekly periods (Monday - Saturday)
+    const periods = getMonSatPeriods(fromDate, toDate);
+    if (periods.length === 0) {
+      alert('No working days (Monday–Saturday) found in the selected date range.');
+      return;
+    }
+
+    lastGeneratedData = [];
+    const resultsContainer = document.getElementById('resultsOutput');
+    resultsContainer.innerHTML = '';
+
+    periods.forEach((period, idx) => {
+      const partNum = idx + 1;
+      const partLabel = `Part ${partNum}: ${formatDisplayDate(period.start)} to ${formatDisplayDate(period.end)}`;
+
+      const partData = [];
+
+      let html = `<div class="part-title">${partLabel}</div>`;
+      html += `
+        <div class="table-container">
+          <table id="table-part-${partNum}">
+            <thead>
+              <tr>
+                <th style="width: 100px;">Emp. Id</th>
+                <th>Name</th>
+                <th style="width: 150px;">Attendance Count</th>
+                <th>Breakdown (P, LP, H, HP)</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      targetIds.forEach(idInput => {
+        const cleanInput = cleanEmpId(idInput);
+        // Find employee in parsed data
+        const emp = parsedEmployees.find(e => e.id === idInput || e.cleanId === cleanInput || e.id.padStart(4, '0') === idInput);
+
+        let empName = emp ? emp.name : '<span style="color:#e53e3e;">ID Not Found</span>';
+        let pCount = 0;
+        let lpCount = 0;
+        let hCount = 0;
+        let hpCount = 0;
+
+        if (emp) {
+          period.dates.forEach(dateStr => {
+            const val = (emp.attendance[dateStr] || '').toUpperCase();
+            if (val === 'P') pCount++;
+            else if (val === 'LP') lpCount++;
+            else if (val === 'H') hCount++;
+            else if (val === 'HP') hpCount++;
+          });
+        }
+
+        // Calculation: (P + LP) + (H / 2)
+        const regularTotal = pCount + lpCount + (hCount * 0.5);
+
+        // Display string: e.g. 4.5 or 3.5 + 1
+        let resultDisplay = '';
+        let totalNumeric = regularTotal + hpCount;
+
+        if (hpCount > 0) {
+          resultDisplay = `${regularTotal} + ${hpCount}`;
+        } else {
+          resultDisplay = `${regularTotal}`;
+        }
+
+        const breakdown = `P: ${pCount}, LP: ${lpCount}, H: ${hCount}, HP: ${hpCount}`;
+
+        partData.push({
+          empId: idInput,
+          name: emp ? emp.name : 'Not Found',
+          attendanceCount: resultDisplay,
+          totalNumeric: totalNumeric,
+          p: pCount,
+          lp: lpCount,
+          h: hCount,
+          hp: hpCount
+        });
+
+        html += `
+          <tr>
+            <td class="center"><strong>${idInput}</strong></td>
+            <td>${empName}</td>
+            <td class="center"><span class="count-badge">${resultDisplay}</span></td>
+            <td><span class="breakdown-text">${breakdown}</span></td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table></div>`;
+      resultsContainer.innerHTML += html;
+
+      lastGeneratedData.push({
+        label: partLabel,
+        data: partData
+      });
+    });
+
+    document.getElementById('resultCard').style.display = 'block';
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // 4. Export results directly to Excel
+  function exportToExcel() {
+    if (lastGeneratedData.length === 0) {
+      alert('Please generate the attendance results first.');
+      return;
+    }
+
+    const wb = XLSX.utils.book_new();
+
+    lastGeneratedData.forEach((part, idx) => {
+      const sheetRows = [
+        ['Emp. Id', 'Name', 'Attendance Count', 'P Count', 'LP Count', 'Half Day (H)', 'Holiday (HP)']
+      ];
+
+      part.data.forEach(row => {
+        sheetRows.push([
+          row.empId,
+          row.name,
+          row.attendanceCount,
+          row.p,
+          row.lp,
+          row.h,
+          row.hp
+        ]);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+      const sheetName = `Part_${idx + 1}`.substring(0, 31);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    });
+
+    XLSX.writeFile(wb, 'Filtered_Attendance_Count.xlsx');
+  }
+
+  // 5. Copy formatted table to clipboard
+  function copyTableToClipboard() {
+    if (lastGeneratedData.length === 0) {
+      alert('Please generate results first.');
+      return;
+    }
+
+    let text = '';
+    lastGeneratedData.forEach(part => {
+      text += `${part.label}\nEmp. Id\tName\tAttendance Count\n`;
+      part.data.forEach(r => {
+        text += `${r.empId}\t${r.name}\t${r.attendanceCount}\n`;
+      });
+      text += '\n';
+    });
+
+    navigator.clipboard.writeText(text).then(() => {
+      alert('Table copied to clipboard! You can now paste it directly into Excel.');
+    }).catch(err => {
+      alert('Failed to copy: ' + err);
+    });
+  }
+</script>
+
+</body>
+</html>

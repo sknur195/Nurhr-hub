@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR & Payroll Attendance Automation</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS with Styling Support (xlsx-js-style) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .sticky-col-1 { position: sticky; left: 0; z-index: 20; }
+    .sticky-col-2 { position: sticky; left: 52px; z-index: 20; }
+    .sticky-col-3 { position: sticky; left: 132px; z-index: 20; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">HR & Payroll Attendance Automation</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Biometric Time Record &amp; Daily Wage Payment Reconciliation</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button id="togglePolicyBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Policy Settings</span>
+        </button>
+
+        <button id="processBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Process Attendance</span>
+        </button>
+
+        <button id="exportBtn" type="button" disabled class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Download Updated FOR PAYMENT.xlsx</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- Step 1: Workbooks Upload, Date Period & Exclusions Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Workbook 1: TIME RECORD -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">1. Source Punch Data</span>
+            <span id="timeRecordBadge" class="text-xs font-medium text-slate-400">Not uploaded</span>
+          </div>
+          <h2 class="text-base font-bold text-slate-900 mb-1">TIME RECORD Workbook</h2>
+          <p class="text-xs text-slate-500 mb-4">Upload <code class="bg-slate-100 px-1 py-0.5 rounded">TIME RECORD.xls / .xlsx</code>. Reads Row 1 dates and each employee's <span class="font-medium text-slate-700">InTime</span> &amp; <span class="font-medium text-slate-700">OutTime</span> rows.</p>
+        </div>
+
+        <label for="timeRecordInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50/70 hover:bg-indigo-50/30 rounded-xl p-4 cursor-pointer transition text-center">
+          <svg class="w-7 h-7 text-indigo-500 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span id="timeRecordFileName" class="text-sm font-medium text-slate-700 truncate max-w-full">Choose TIME RECORD file (.xls, .xlsx)</span>
+          <span id="timeRecordMeta" class="text-xs text-slate-400 mt-0.5">Supports full-month or weekly punch exports</span>
+          <input id="timeRecordInput" type="file" accept=".xls,.xlsx,.xlsm" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Workbook 2: FOR PAYMENT -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">2. Target Payroll Template</span>
+            <span id="paymentBookBadge" class="text-xs font-medium text-slate-400">Not uploaded</span>
+          </div>
+          <h2 class="text-base font-bold text-slate-900 mb-1">FOR PAYMENT Workbook</h2>
+          <p class="text-xs text-slate-500 mb-4">Upload <code class="bg-slate-100 px-1 py-0.5 rounded">FOR PAYMENT.xlsx</code> containing <span class="font-medium text-slate-700">ATTN</span> and <span class="font-medium text-slate-700">PAYMENT</span> sheets. Preserves VLOOKUP formulas &amp; borders.</p>
+        </div>
+
+        <label for="paymentBookInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/30 rounded-xl p-4 cursor-pointer transition text-center">
+          <svg class="w-7 h-7 text-emerald-500 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span id="paymentBookFileName" class="text-sm font-medium text-slate-700 truncate max-w-full">Choose FOR PAYMENT file (.xlsx)</span>
+          <span id="paymentBookMeta" class="text-xs text-slate-400 mt-0.5">Auto-detects ATTN date columns &amp; employee roster</span>
+          <input id="paymentBookInput" type="file" accept=".xls,.xlsx,.xlsm" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Step 3: Excluded Employee Codes & Date Period Filter -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg">3. Exclusions &amp; Period</span>
+            <span id="excludedCountBadge" class="text-xs font-medium text-slate-500">0 codes excluded</span>
+          </div>
+          <label for="excludedCodesInput" class="block text-xs font-semibold text-slate-700 mb-1">Ineligible Employee Codes (Ignore even if punched)</label>
+          <textarea id="excludedCodesInput" rows="2" placeholder="e.g. 0545, 1, 077, 118, 119, 501 (comma, space, or newline separated)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-100">
+          <div>
+            <label for="periodStartInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Period Start Date</label>
+            <input id="periodStartInput" type="date" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="periodEndInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Period End Date</label>
+            <input id="periodEndInput" type="date" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Attendance Policy & Criteria Settings Panel -->
+    <section id="policyPanel" class="hidden bg-white rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+      <div class="bg-indigo-50/70 px-5 py-3.5 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <h3 class="text-sm font-bold text-slate-900">Configurable Attendance Policy &amp; Deduction Criteria</h3>
+          <span class="text-xs text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full font-medium">Auto-saved in browser</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="resetPolicyBtn" type="button" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition cursor-pointer">
+            Reset to Default
+          </button>
+          <button id="closePolicyBtn" type="button" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 rounded-lg transition cursor-pointer">
+            Done
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 text-xs">
+        <!-- Group A: Standard Duty Timings -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Standard Duty Timings
+          </h4>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Mon–Thu &amp; Sat In</label>
+              <input id="cfg_regStart" type="time" value="09:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Mon–Thu &amp; Sat Out</label>
+              <input id="cfg_regEnd" type="time" value="17:30" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Friday In</label>
+              <input id="cfg_friStart" type="time" value="09:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Friday Out</label>
+              <input id="cfg_friEnd" type="time" value="18:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">1st Half-Day if In &gt;</label>
+              <input id="cfg_halfInCutoff" type="time" value="11:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">2nd Half-Day if Out &lt;</label>
+              <input id="cfg_halfOutCutoff" type="time" value="15:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Group B: Late Coming & Early Leaving -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Late &amp; Early Leave Rules
+          </h4>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Late Grace (mins)</label>
+              <input id="cfg_lateGraceMins" type="number" min="0" max="59" value="10" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Late Step (mins)</label>
+              <input id="cfg_lateStepMins" type="number" min="15" max="60" value="60" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Early 0.5h Round (&ge;m)</label>
+              <input id="cfg_earlyHalfRoundMins" type="number" min="1" max="59" value="25" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Early 1.0h Round (&ge;m)</label>
+              <input id="cfg_earlyFullRoundMins" type="number" min="1" max="59" value="55" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Default: <span class="font-medium text-slate-700">09:11–10:00 = 1h</span>, <span class="font-medium text-slate-700">10:11–11:00 = 2h</span>. Early leave: <span class="font-medium text-slate-700">&ge;25m &rarr; 0.5h</span>, <span class="font-medium text-slate-700">&ge;55m &rarr; 1.0h</span> (e.g. 16:26 &rarr; 1h, 16:56 &rarr; 0.5h).
+          </p>
+        </div>
+
+        <!-- Group C: OT, Night Duty & Exceptions -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-purple-500"></span> OT, Night &amp; Missing Punches
+          </h4>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Min OT Round (&ge;mins)</label>
+              <input id="cfg_otMinMins" type="number" min="1" max="60" value="55" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Night Duty After</label>
+              <input id="cfg_nightCutoff" type="time" value="22:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Forgot-In Cutoff</label>
+              <input id="cfg_forgotInCutoff" type="time" value="18:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Night Code</label>
+              <input id="cfg_nightCode" type="text" value="NP" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-semibold uppercase" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Forgot-In OT (Reg)</label>
+              <input id="cfg_forgotInOtReg" type="number" step="0.5" min="0" value="1.5" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Forgot-In OT (Fri)</label>
+              <input id="cfg_forgotInOtFri" type="number" step="0.5" min="0" value="1.0" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Group D: Sunday & Holiday Duty Rules -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sunday &amp; Holiday Rules
+          </h4>
+          <div>
+            <label class="block text-slate-600 font-medium mb-1">Holiday Dates (YYYY-MM-DD or Day #)</label>
+            <input id="cfg_holidayDates" type="text" placeholder="e.g. 2026-11-11, 2026-11-15 or 11, 15" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Sun/Hol Shift In</label>
+              <input id="cfg_holStart" type="time" value="08:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Sun/Hol Shift Out</label>
+              <input id="cfg_holEnd" type="time" value="14:00" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Sunday Code</label>
+              <input id="cfg_sundayCode" type="text" value="WP" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-semibold uppercase" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Holiday Code</label>
+              <input id="cfg_holidayCode" type="text" value="HP" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-semibold uppercase" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">6 hrs shift (08:00–14:00), 10m grace; hourly deduction up to 10:00.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section id="kpiSection" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3.5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Processed Active</p>
+        <p id="kpiActiveCount" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        <p id="kpiSkippedCount" class="text-[11px] text-slate-400 mt-0.5">0 excluded/absent</p>
+      </div>
+      <div class="bg-sky-50/80 rounded-2xl border border-sky-200 p-4 shadow-sm">
+        <p class="text-xs font-semibold text-sky-800">Auto-Added (New)</p>
+        <p id="kpiNewCount" class="text-2xl font-bold text-sky-900 mt-1">0</p>
+        <p class="text-[11px] text-sky-700 mt-0.5">Highlighted in Cyan</p>
+      </div>
+      <div class="bg-amber-50/80 rounded-2xl border border-amber-200 p-4 shadow-sm">
+        <p class="text-xs font-semibold text-amber-800">Missing Out-Punch</p>
+        <p id="kpiMissingOutCount" class="text-2xl font-bold text-amber-900 mt-1">0</p>
+        <p class="text-[11px] text-amber-700 mt-0.5">Highlighted in Yellow</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Present Days</p>
+        <p id="kpiPayableDays" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">P = 1.0, H = 0.5</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total OT Hours</p>
+        <p id="kpiTotalOt" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Up to 22:00 cutoff</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">ED / Night Count</p>
+        <p id="kpiTotalEd" class="text-2xl font-bold text-purple-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">NP / WP / HP count</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500">Total Deduct Hrs</p>
+        <p id="kpiTotalDeduct" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Late/Early (Col AF)</p>
+      </div>
+    </section>
+
+    <!-- Alerts Banner for Newly Auto-Added Employees or Missing Punches -->
+    <div id="alertsBanner" class="hidden space-y-2"></div>
+
+    <!-- Live Interactive ATTN & PAYMENT Preview Section -->
+    <section id="previewSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-slate-50/50">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-base font-bold text-slate-900">Workbook Sheet Preview</h3>
+            <span id="previewPeriodTag" class="hidden text-xs font-semibold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Verify leading-zero employee codes (e.g. 0967) and auto-added employees across both ATTN and PAYMENT sheets before downloading.</p>
+        </div>
+
+        <!-- Sheet Tabs + Filters & Search -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-200/80 p-1 text-xs font-semibold">
+            <button id="tabAttnBtn" type="button" class="px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition cursor-pointer">
+              ATTN Sheet Preview
+            </button>
+            <button id="tabPaymentBtn" type="button" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              PAYMENT Sheet Preview <span id="tabPaymentBadge" class="hidden ml-1 px-1.5 py-0.2 text-[10px] bg-sky-200 text-sky-900 rounded-full">0</span>
+            </button>
+          </div>
+
+          <div class="relative">
+            <input id="searchInput" type="text" placeholder="Search code or name..." class="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-44 sm:w-52" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          <select id="filterSelect" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="active">Present Only (Active in Period)</option>
+            <option value="all">All Employees in Sheet</option>
+            <option value="new">New Auto-Added (Cyan)</option>
+            <option value="missing_out">Missing Out-Punch Alerts (Yellow)</option>
+            <option value="deductions">With Late / Early Deductions</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Legend Bar -->
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
+        <span class="font-semibold text-slate-700">Legend:</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-200 border border-sky-400 inline-block"></span> Auto-Added in ATTN &amp; PAYMENT (Fill Daily Rate &amp; Bank Details)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-400 inline-block"></span> Missing Out-Punch (Verify manually)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold">P</span> Present</span>
+        <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.2 rounded bg-orange-100 text-orange-800 font-bold">H</span> Half-Day</span>
+        <span class="inline-flex items-center gap-1.5"><span class="px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-bold">NP / WP / HP</span> Night / Weekoff / Holiday</span>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="py-16 px-4 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <h4 class="text-sm font-bold text-slate-800">Upload Your Two Excel Workbooks to Begin</h4>
+        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
+          Upload <strong>TIME RECORD</strong> and <strong>FOR PAYMENT</strong> above, paste any excluded employee codes, and click <strong>Process Attendance</strong> to preview and download the populated workbook.
+        </p>
+      </div>
+
+      <!-- Table Wrapper -->
+      <div id="tableWrapper" class="hidden table-scroll overflow-x-auto max-h-[620px]">
+        <table class="min-w-full border-collapse text-xs">
+          <thead id="previewThead" class="bg-slate-100 text-slate-700 sticky top-0 z-20 shadow-sm"></thead>
+          <tbody id="previewTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * HR & PAYROLL ATTENDANCE AUTOMATION ENGINE
+     * ============================================================================
+     * - Parses "TIME RECORD" (.xls / .xlsx) preserving exact leading zeros on employee codes.
+     * - Parses "FOR PAYMENT" (.xlsx) preserving exact cell types (string vs number), styles,
+     *   merged cells, borders, and VLOOKUP formulas across both "ATTN" and "PAYMENT" sheets.
+     * - Configurable Policy Rules persisted in localStorage.
+     * - Auto-discovers unlisted active employees & appends them to BOTH "ATTN" and "PAYMENT" sheets
+     *   while keeping original PAYMENT formatting, formulas, and FOR CANTEEN PAID footer intact.
+     */
+
+    const DEFAULT_POLICY = {
+      regStart: "09:00",
+      regEnd: "17:30",
+      friStart: "09:00",
+      friEnd: "18:00",
+      halfInCutoff: "11:00",
+      halfOutCutoff: "15:00",
+      lateGraceMins: 10,
+      lateStepMins: 60,
+      earlyHalfRoundMins: 25,
+      earlyFullRoundMins: 55,
+      otMinMins: 55,
+      nightCutoff: "22:00",
+      forgotInCutoff: "18:00",
+      forgotInOtReg: 1.5,
+      forgotInOtFri: 1.0,
+      nightCode: "NP",
+      holidayDates: "",
+      holStart: "08:00",
+      holEnd: "14:00",
+      sundayCode: "WP",
+      holidayCode: "HP"
+    };
+
+    const state = {
+      timeRecordWorkbook: null,
+      timeRecordData: null,
+      paymentWorkbook: null,
+      attnMeta: null,
+      paymentMeta: null,
+      processedRows: [],
+      paymentPreviewRows: [],
+      activePreviewTab: "ATTN",
+      policy: { ...DEFAULT_POLICY }
+    };
+
+    const els = {
+      timeRecordInput: document.getElementById("timeRecordInput"),
+      timeRecordFileName: document.getElementById("timeRecordFileName"),
+      timeRecordMeta: document.getElementById("timeRecordMeta"),
+      timeRecordBadge: document.getElementById("timeRecordBadge"),
+
+      paymentBookInput: document.getElementById("paymentBookInput"),
+      paymentBookFileName: document.getElementById("paymentBookFileName"),
+      paymentBookMeta: document.getElementById("paymentBookMeta"),
+      paymentBookBadge: document.getElementById("paymentBookBadge"),
+
+      excludedCodesInput: document.getElementById("excludedCodesInput"),
+      excludedCountBadge: document.getElementById("excludedCountBadge"),
+      periodStartInput: document.getElementById("periodStartInput"),
+      periodEndInput: document.getElementById("periodEndInput"),
+
+      togglePolicyBtn: document.getElementById("togglePolicyBtn"),
+      policyPanel: document.getElementById("policyPanel"),
+      resetPolicyBtn: document.getElementById("resetPolicyBtn"),
+      closePolicyBtn: document.getElementById("closePolicyBtn"),
+
+      processBtn: document.getElementById("processBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+
+      kpiSection: document.getElementById("kpiSection"),
+      kpiActiveCount: document.getElementById("kpiActiveCount"),
+      kpiSkippedCount: document.getElementById("kpiSkippedCount"),
+      kpiNewCount: document.getElementById("kpiNewCount"),
+      kpiMissingOutCount: document.getElementById("kpiMissingOutCount"),
+      kpiPayableDays: document.getElementById("kpiPayableDays"),
+      kpiTotalOt: document.getElementById("kpiTotalOt"),
+      kpiTotalEd: document.getElementById("kpiTotalEd"),
+      kpiTotalDeduct: document.getElementById("kpiTotalDeduct"),
+
+      alertsBanner: document.getElementById("alertsBanner"),
+      previewPeriodTag: document.getElementById("previewPeriodTag"),
+      tabAttnBtn: document.getElementById("tabAttnBtn"),
+      tabPaymentBtn: document.getElementById("tabPaymentBtn"),
+      tabPaymentBadge: document.getElementById("tabPaymentBadge"),
+      searchInput: document.getElementById("searchInput"),
+      filterSelect: document.getElementById("filterSelect"),
+      emptyState: document.getElementById("emptyState"),
+      tableWrapper: document.getElementById("tableWrapper"),
+      previewThead: document.getElementById("previewThead"),
+      previewTbody: document.getElementById("previewTbody"),
+      toastContainer: document.getElementById("toastContainer")
+    };
+
+    // ============================================================================
+    // UTILITY FUNCTIONS: CODE PRESERVATION, TIME, DATES & UI NOTIFICATIONS
+    // ============================================================================
+
+    function showToast(message, type = "info") {
+      const colors = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-emerald-700 text-white border-emerald-600",
+        warning: "bg-amber-600 text-white border-amber-500",
+        error: "bg-rose-700 text-white border-rose-600"
+      };
+      const div = document.createElement("div");
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+      div.innerHTML = `<span>${message}</span><button class="text-white/80 hover:text-white font-bold ml-2">&times;</button>`;
+      div.querySelector("button").onclick = () => div.remove();
+      els.toastContainer.appendChild(div);
+      setTimeout(() => { if (div.parentNode) div.remove(); }, 5500);
+    }
+
+    /**
+     * Reads an Excel cell's exact employee code WITHOUT stripping leading zeros.
+     */
+    function extractExactCodeFromCell(cell) {
+      if (!cell || cell.v === null || cell.v === undefined || cell.v === "") {
+        return { displayCode: "", cellType: "s", rawValue: "" };
+      }
+      const strVal = (cell.t === "s" ? String(cell.v) : String(cell.w !== undefined ? cell.w : cell.v)).trim();
+      const hasLeadingZero = strVal.length > 1 && strVal.startsWith("0") && /^\d+$/.test(strVal);
+
+      if (cell.t === "s" || hasLeadingZero || !/^\d+$/.test(strVal)) {
+        return {
+          displayCode: strVal,
+          cellType: "s",
+          rawValue: strVal
+        };
+      } else {
+        return {
+          displayCode: strVal,
+          cellType: "n",
+          rawValue: Number(strVal)
+        };
+      }
+    }
+
+    /**
+     * Builds an Excel cell payload for an employee code that strictly preserves leading zeros as string ('s')
+     * and keeps non-zero-prefixed integer codes as numbers ('n') so VLOOKUP matches 100%.
+     */
+    function buildCodeCellPayload(displayCode, preferredType = null) {
+      const str = String(displayCode || "").trim();
+      const hasLeadingZero = str.length > 1 && str.startsWith("0") && /^\d+$/.test(str);
+      if (hasLeadingZero || preferredType === "s" || !/^\d+$/.test(str)) {
+        return { v: str, t: "s", z: "@" };
+      }
+      return { v: Number(str), t: "n" };
+    }
+
+    /**
+     * Normalizes employee codes ONLY for internal lookup/matching across sheets.
+     */
+    function normalizeCode(raw) {
+      if (raw === null || raw === undefined) return "";
+      const str = String(raw).trim().toUpperCase();
+      if (!str) return "";
+      if (/^\d+$/.test(str)) {
+        return str.replace(/^0+/, "") || "0";
+      }
+      return str;
+    }
+
+    /**
+     * Deep clones a SheetJS cell object safely, preserving styles (s), formulas (f), formats (z), types (t), and values (v).
+     */
+    function cloneCell(cell) {
+      if (!cell) return undefined;
+      const copy = {};
+      if (cell.v !== undefined) copy.v = cell.v;
+      if (cell.t !== undefined) copy.t = cell.t;
+      if (cell.f !== undefined) copy.f = cell.f;
+      if (cell.z !== undefined) copy.z = cell.z;
+      if (cell.w !== undefined) copy.w = cell.w;
+      if (cell.s !== undefined) copy.s = JSON.parse(JSON.stringify(cell.s));
+      return copy;
+    }
+
+    /**
+     * Shifts all row references in an Excel formula by `delta` rows if row >= `minRowToShift`.
+     */
+    function shiftFormulaRows(formula, delta, minRowToShift) {
+      if (!formula || typeof formula !== "string" || delta === 0) return formula;
+      return formula.replace(/(\$?[A-Z]{1,3})(\$?)(\d+)/g, (match, colPart, absRow, rowStr) => {
+        const rowNum = parseInt(rowStr, 10);
+        if (rowNum >= minRowToShift) {
+          return `${colPart}${absRow}${rowNum + delta}`;
+        }
+        return match;
+      });
+    }
+
+    function hhmmToMins(str) {
+      if (!str || typeof str !== "string") return null;
+      const parts = str.trim().split(":");
+      if (parts.length < 2) return null;
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function minsToHhmm(mins) {
+      if (mins === null || mins === undefined || isNaN(mins)) return "";
+      const total = Math.round(mins);
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function parsePunchCellToMins(cellVal) {
+      if (cellVal === null || cellVal === undefined || cellVal === "") return null;
+
+      if (typeof cellVal === "number") {
+        const frac = cellVal >= 1 ? (cellVal % 1) : cellVal;
+        if (frac <= 0) return null;
+        return Math.round(frac * 24 * 60);
+      }
+
+      if (cellVal instanceof Date && !isNaN(cellVal.getTime())) {
+        return cellVal.getHours() * 60 + cellVal.getMinutes();
+      }
+
+      const str = String(cellVal).trim();
+      if (!str || str === "-" || str === "--:--" || str.toUpperCase() === "AB" || str.toUpperCase() === "WO") {
+        return null;
+      }
+
+      const match = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+      if (match) {
+        let h = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        const ampm = match[3] ? match[3].toUpperCase() : null;
+        if (ampm === "PM" && h < 12) h += 12;
+        if (ampm === "AM" && h === 12) h = 0;
+        return h * 60 + m;
+      }
+
+      return null;
+    }
+
+    function excelSerialToIsoDate(serial) {
+      if (typeof serial !== "number" || isNaN(serial)) return null;
+      const utcDays = Math.floor(serial - 25569);
+      const utcValue = utcDays * 86400 * 1000;
+      const d = new Date(utcValue);
+      if (isNaN(d.getTime())) return null;
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(d.getUTCDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function dateToIso(d) {
+      if (!(d instanceof Date) || isNaN(d.getTime())) return null;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function parseFlexibleDate(val) {
+      if (val === null || val === undefined || val === "") return null;
+      if (typeof val === "number" && val > 20000) {
+        return excelSerialToIsoDate(val);
+      }
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return dateToIso(val);
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) {
+        return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime())) {
+        return dateToIso(parsed);
+      }
+      return null;
+    }
+
+    function getDowFromIso(isoDate) {
+      if (!isoDate) return null;
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.getDay();
+    }
+
+    function colIdxToLetter(idx) {
+      let temp = idx + 1;
+      let letter = "";
+      while (temp > 0) {
+        let rem = (temp - 1) % 26;
+        letter = String.fromCharCode(65 + rem) + letter;
+        temp = Math.floor((temp - rem - 1) / 26);
+      }
+      return letter;
+    }
+
+    // ============================================================================
+    // POLICY SETTINGS PERSISTENCE & BINDINGS
+    // ============================================================================
+
+    function loadPolicyFromStorage() {
+      try {
+        const saved = localStorage.getItem("hr_attn_policy_v1");
+        if (saved) {
+          state.policy = { ...DEFAULT_POLICY, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn("Could not load policy from localStorage:", e);
+      }
+      syncPolicyInputsFromState();
+    }
+
+    function savePolicyToStorage() {
+      try {
+        localStorage.setItem("hr_attn_policy_v1", JSON.stringify(state.policy));
+      } catch (e) {
+        console.warn("Could not save policy:", e);
+      }
+    }
+
+    function syncPolicyInputsFromState() {
+      Object.keys(DEFAULT_POLICY).forEach((key) => {
+        const el = document.getElementById(`cfg_${key}`);
+        if (el) el.value = state.policy[key];
+      });
+    }
+
+    function readPolicyFromInputs() {
+      Object.keys(DEFAULT_POLICY).forEach((key) => {
+        const el = document.getElementById(`cfg_${key}`);
+        if (!el) return;
+        const defVal = DEFAULT_POLICY[key];
+        if (typeof defVal === "number") {
+          const parsed = parseFloat(el.value);
+          state.policy[key] = isNaN(parsed) ? defVal : parsed;
+        } else {
+          state.policy[key] = el.value.trim() || defVal;
+        }
+      });
+      const holEl = document.getElementById("cfg_holidayDates");
+      if (holEl) state.policy.holidayDates = holEl.value.trim();
+      savePolicyToStorage();
+    }
+
+    Object.keys(DEFAULT_POLICY).forEach((key) => {
+      const el = document.getElementById(`cfg_${key}`);
+      if (el) {
+        el.addEventListener("change", () => {
+          readPolicyFromInputs();
+          if (state.timeRecordData && state.attnMeta) {
+            processAttendance();
+          }
+        });
+      }
+    });
+
+    els.togglePolicyBtn.addEventListener("click", () => {
+      els.policyPanel.classList.toggle("hidden");
+    });
+    els.closePolicyBtn.addEventListener("click", () => {
+      els.policyPanel.classList.add("hidden");
+    });
+    els.resetPolicyBtn.addEventListener("click", () => {
+      state.policy = { ...DEFAULT_POLICY };
+      syncPolicyInputsFromState();
+      savePolicyToStorage();
+      showToast("Policy settings reset to default values.", "info");
+      if (state.timeRecordData && state.attnMeta) processAttendance();
+    });
+
+    function getExcludedCodeSet() {
+      const raw = els.excludedCodesInput.value || "";
+      const tokens = raw.split(/[\s,;|\n\r]+/).map((t) => normalizeCode(t)).filter(Boolean);
+      return new Set(tokens);
+    }
+
+    function updateExcludedBadge() {
+      const set = getExcludedCodeSet();
+      els.excludedCountBadge.textContent = `${set.size} code${set.size === 1 ? "" : "s"} excluded`;
+      try {
+        localStorage.setItem("hr_excluded_codes_v1", els.excludedCodesInput.value);
+      } catch (e) {}
+    }
+
+    els.excludedCodesInput.addEventListener("input", updateExcludedBadge);
+    try {
+      const savedExcl = localStorage.getItem("hr_excluded_codes_v1");
+      if (savedExcl !== null) {
+        els.excludedCodesInput.value = savedExcl;
+      } else {
+        els.excludedCodesInput.value = "0545";
+      }
+      updateExcludedBadge();
+    } catch (e) {}
+
+    // ============================================================================
+    // PARSER 1: "TIME RECORD" WORKBOOK (.xls / .xlsx) WITH EXACT LEADING ZEROS
+    // ============================================================================
+
+    function parseTimeRecordWorkbook(wb) {
+      const sheetName = wb.SheetNames.find((n) => n.toUpperCase().includes("TIME RECORD")) || wb.SheetNames[0];
+      const ws = wb.Sheets[sheetName];
+      const range = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+
+      const getVal = (r, c) => {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        return cell ? cell.v : "";
+      };
+      const getCell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+
+      // 1. Detect Date Header Row
+      let headerRowIdx = 0;
+      for (let r = 0; r <= Math.min(6, range.e.r); r++) {
+        let rowStr = "";
+        for (let c = 0; c <= range.e.c; c++) {
+          rowStr += " " + String(getVal(r, c)).trim();
+        }
+        if (/Days/i.test(rowStr) || /\b\d{1,2}\s+(M|T|W|Th|F|St|S|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/i.test(rowStr)) {
+          headerRowIdx = r;
+          break;
+        }
+      }
+
+      const dateColumns = [];
+      for (let c = 0; c <= range.e.c; c++) {
+        const cellVal = getVal(headerRowIdx, c);
+        if (cellVal === null || cellVal === undefined || cellVal === "") continue;
+
+        const iso = parseFlexibleDate(cellVal);
+        if (iso) {
+          const dayNum = parseInt(iso.split("-")[2], 10);
+          dateColumns.push({ colIdx: c, dayNum, dowStr: "", isoDate: iso });
+          continue;
+        }
+
+        const str = String(cellVal).trim();
+        const m = str.match(/^(\d{1,2})(?:\s+([A-Za-z]+))?$/);
+        if (m) {
+          const dayNum = parseInt(m[1], 10);
+          if (dayNum >= 1 && dayNum <= 31) {
+            dateColumns.push({
+              colIdx: c,
+              dayNum,
+              dowStr: m[2] || "",
+              isoDate: null
+            });
+          }
+        }
+      }
+
+      if (dateColumns.length === 0) {
+        throw new Error("Could not find date columns in Row 1 of TIME RECORD sheet.");
+      }
+
+      // 2. Parse Employee Blocks reading raw cell objects so leading zeros ('0502', '0967') stay intact
+      const employees = new Map();
+      let currentEmp = null;
+
+      for (let r = headerRowIdx + 1; r <= range.e.r; r++) {
+        let foundEmpCodeIdx = -1;
+        for (let c = 0; c <= Math.min(10, range.e.c); c++) {
+          const val = String(getVal(r, c) || "").trim();
+          if (/^Emp\.?\s*Code\s*:?$/i.test(val)) {
+            foundEmpCodeIdx = c;
+            break;
+          }
+        }
+
+        if (foundEmpCodeIdx !== -1) {
+          let codeInfo = { displayCode: "", cellType: "s", rawValue: "" };
+          for (let c = foundEmpCodeIdx + 1; c <= range.e.c; c++) {
+            const cell = getCell(r, c);
+            const v = cell ? String(cell.v || "").trim() : "";
+            if (v && !/^Emp\.?\s*Name/i.test(v)) {
+              codeInfo = extractExactCodeFromCell(cell);
+              break;
+            }
+          }
+
+          let rawName = "";
+          for (let c = foundEmpCodeIdx + 1; c <= range.e.c; c++) {
+            const v = String(getVal(r, c) || "").trim();
+            if (/^Emp\.?\s*Name\s*:?$/i.test(v)) {
+              for (let k = c + 1; k <= range.e.c; k++) {
+                const nv = String(getVal(r, k) || "").trim();
+                if (nv) {
+                  rawName = nv;
+                  break;
+                }
+              }
+              break;
+            }
+          }
+
+          const normCode = normalizeCode(codeInfo.displayCode);
+          if (normCode) {
+            if (!employees.has(normCode)) {
+              employees.set(normCode, {
+                code: codeInfo.displayCode,
+                cellType: codeInfo.cellType,
+                normCode,
+                name: rawName || `Employee ${codeInfo.displayCode}`,
+                punchesByDay: new Map(),
+                punchesByIso: new Map()
+              });
+            }
+            currentEmp = employees.get(normCode);
+          } else {
+            currentEmp = null;
+          }
+          continue;
+        }
+
+        if (!currentEmp) continue;
+
+        let rowType = null;
+        for (let c = 0; c <= Math.min(4, range.e.c); c++) {
+          const label = String(getVal(r, c) || "").trim().toLowerCase().replace(/\s+/g, "");
+          if (label === "intime" || label === "in") {
+            rowType = "IN";
+            break;
+          }
+          if (label === "outtime" || label === "out") {
+            rowType = "OUT";
+            break;
+          }
+        }
+
+        if (rowType === "IN" || rowType === "OUT") {
+          for (const dc of dateColumns) {
+            const rawCellVal = getVal(r, dc.colIdx);
+            const mins = parsePunchCellToMins(rawCellVal);
+            if (mins !== null) {
+              let rec = currentEmp.punchesByDay.get(dc.dayNum);
+              if (!rec) {
+                rec = { inMins: null, outMins: null, rawIn: "", rawOut: "" };
+                currentEmp.punchesByDay.set(dc.dayNum, rec);
+              }
+              if (rowType === "IN") {
+                rec.inMins = mins;
+                rec.rawIn = minsToHhmm(mins);
+              } else {
+                rec.outMins = mins;
+                rec.rawOut = minsToHhmm(mins);
+              }
+
+              if (dc.isoDate) {
+                currentEmp.punchesByIso.set(dc.isoDate, rec);
+              }
+            }
+          }
+        }
+      }
+
+      return { sheetName, dateColumns, employees };
+    }
+
+    // ============================================================================
+    // PARSER 2: "FOR PAYMENT" WORKBOOK (.xlsx) — ATTN & PAYMENT METADATA
+    // ============================================================================
+
+    function parsePaymentWorkbook(wb) {
+      const attnSheetName = wb.SheetNames.find((n) => n.trim().toUpperCase() === "ATTN") || wb.SheetNames[0];
+      const wsAttn = wb.Sheets[attnSheetName];
+      const attnRange = XLSX.utils.decode_range(wsAttn["!ref"] || "A1:AH230");
+
+      const getAttnVal = (r, c) => {
+        const cell = wsAttn[XLSX.utils.encode_cell({ r, c })];
+        return cell ? cell.v : "";
+      };
+      const getAttnCell = (r, c) => wsAttn[XLSX.utils.encode_cell({ r, c })];
+
+      // 1. Parse ATTN Date Columns in Row 2 (index 1)
+      const dateCols = [];
+      let firstDateIso = null;
+
+      for (let c = 3; c <= attnRange.e.c; c++) {
+        const subHeader = String(getAttnVal(2, c) || "").trim().toUpperCase();
+        const rawDateCell = getAttnVal(1, c);
+        let iso = parseFlexibleDate(rawDateCell);
+
+        if (!iso && firstDateIso && subHeader === "ATTENDANCE") {
+          const prev = dateCols[dateCols.length - 1];
+          if (prev && prev.isoDate) {
+            const [y, m, d] = prev.isoDate.split("-").map(Number);
+            iso = dateToIso(new Date(y, m - 1, d + 1));
+          }
+        }
+
+        if (iso && (subHeader === "ATTENDANCE" || subHeader === "" || rawDateCell !== "")) {
+          if (dateCols.length === 0 || c >= dateCols[dateCols.length - 1].startCol + 3) {
+            if (!firstDateIso) firstDateIso = iso;
+            const dayNum = parseInt(iso.split("-")[2], 10);
+            const dow = getDowFromIso(iso);
+            dateCols.push({ startCol: c, dayNum, isoDate: iso, dow });
+          }
+        }
+      }
+
+      if (dateCols.length === 0) {
+        throw new Error("Could not detect date columns in Row 2 of ATTN sheet.");
+      }
+
+      // 2. Detect Summary Columns in ATTN
+      let summaryCols = {
+        payable: 30,   // AE
+        lateEarly: 31, // AF
+        ot: 32,        // AG
+        edNight: 33    // AH
+      };
+
+      for (let c = dateCols[dateCols.length - 1].startCol + 3; c <= attnRange.e.c; c++) {
+        const h2 = String(getAttnVal(1, c) || "").trim().toUpperCase();
+        const h3 = String(getAttnVal(2, c) || "").trim().toUpperCase();
+        const combined = `${h2} ${h3}`;
+        if (combined.includes("PAYABLE")) summaryCols.payable = c;
+        else if (combined.includes("LATE") || combined.includes("EARLY")) summaryCols.lateEarly = c;
+        else if (combined === "OT" || h3 === "OT") summaryCols.ot = c;
+        else if (combined.includes("ED") || combined.includes("NIGHT")) summaryCols.edNight = c;
+      }
+
+      // 3. Parse Existing Roster in ATTN starting at Row 4 (index 3)
+      const roster = [];
+      let footerStartRow = null;
+
+      for (let r = 3; r <= attnRange.e.r; r++) {
+        const sNo = getAttnVal(r, 0);
+        const codeCell = getAttnCell(r, 1);
+        const nameVal = String(getAttnVal(r, 2) || "").trim();
+
+        const aeCell = getAttnCell(r, summaryCols.payable);
+        const isTotalRow = (aeCell && aeCell.f && /SUM\(/i.test(aeCell.f)) || /^TOTAL/i.test(nameVal);
+        if (isTotalRow) {
+          footerStartRow = r;
+          break;
+        }
+
+        const codeInfo = extractExactCodeFromCell(codeCell);
+        const normCode = normalizeCode(codeInfo.displayCode);
+        if (!normCode && !nameVal) continue;
+
+        roster.push({
+          rowIdx: r,
+          sNo: sNo !== "" ? sNo : roster.length + 1,
+          code: codeInfo.displayCode,
+          cellType: codeInfo.cellType,
+          normCode,
+          name: nameVal
+        });
+      }
+
+      const attnMeta = {
+        sheetName: attnSheetName,
+        dateCols,
+        roster,
+        summaryCols,
+        footerStartRow,
+        firstDateIso: dateCols[0].isoDate,
+        lastDateIso: dateCols[dateCols.length - 1].isoDate
+      };
+
+      // 4. Parse "PAYMENT" Sheet Structure
+      const paymentSheetName = wb.SheetNames.find((n) => n.trim().toUpperCase() === "PAYMENT");
+      let paymentMeta = null;
+
+      if (paymentSheetName) {
+        const wsPay = wb.Sheets[paymentSheetName];
+        const payRange = XLSX.utils.decode_range(wsPay["!ref"] || "A1:V240");
+        const getPayVal = (r, c) => {
+          const cell = wsPay[XLSX.utils.encode_cell({ r, c })];
+          return cell ? cell.v : "";
+        };
+        const getPayCell = (r, c) => wsPay[XLSX.utils.encode_cell({ r, c })];
+
+        let headerRowIdx = 1;
+        for (let r = 0; r <= Math.min(10, payRange.e.r); r++) {
+          const c0 = String(getPayVal(r, 0) || "").trim().toUpperCase();
+          const c1 = String(getPayVal(r, 1) || "").trim().toUpperCase();
+          if (c0.includes("SL") || c1 === "CODE") {
+            headerRowIdx = r;
+            break;
+          }
+        }
+
+        const firstEmpRowIdx = headerRowIdx + 1;
+        let lastEmpRowIdx = firstEmpRowIdx - 1;
+        let totalRowIdx = null;
+        const existingPayEmployees = [];
+
+        for (let r = firstEmpRowIdx; r <= payRange.e.r; r++) {
+          const sl = getPayVal(r, 0);
+          const codeCell = getPayCell(r, 1);
+          const name = String(getPayVal(r, 2) || "").trim();
+          const fCell = getPayCell(r, 5);
+
+          if (fCell && fCell.f && /(SUM|SUBTOTAL)\(/i.test(fCell.f)) {
+            totalRowIdx = r;
+            break;
+          }
+
+          const codeInfo = extractExactCodeFromCell(codeCell);
+          const normCode = normalizeCode(codeInfo.displayCode);
+          if (normCode || name) {
+            lastEmpRowIdx = r;
+            existingPayEmployees.push({
+              rowIdx: r,
+              slNo: sl,
+              code: codeInfo.displayCode,
+              cellType: codeInfo.cellType,
+              normCode,
+              name,
+              dailyRate: getPayVal(r, 3),
+              otRate: getPayVal(r, 6),
+              ifsc: getPayVal(r, 18),
+              account: getPayVal(r, 19)
+            });
+          }
+        }
+
+        paymentMeta = {
+          sheetName: paymentSheetName,
+          headerRowIdx,
+          firstEmpRowIdx,
+          lastEmpRowIdx,
+          totalRowIdx: totalRowIdx !== null ? totalRowIdx : lastEmpRowIdx + 3,
+          employees: existingPayEmployees
+        };
+      }
+
+      return { attnMeta, paymentMeta };
+    }
+
+    // ============================================================================
+    // ATTENDANCE RULE EVALUATION ENGINE (SINGLE DAY FOR SINGLE EMPLOYEE)
+    // ============================================================================
+
+    function evaluateDailyAttendance(punch, dateInfo, policy) {
+      const result = {
+        attCode: "",
+        otHours: 0,
+        edCode: "",
+        deductionHours: 0,
+        missingOutHighlight: false,
+        tooltip: "No punch record (Skipped AB)"
+      };
+
+      if (!punch || (punch.inMins === null && punch.outMins === null)) {
+        return result;
+      }
+
+      const inM = punch.inMins;
+      const outM = punch.outMins;
+      const isFriday = dateInfo.dow === 5;
+      const isSunday = dateInfo.dow === 0;
+
+      const holidayTokens = (policy.holidayDates || "")
+        .split(/[\s,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const isHoliday = holidayTokens.some(
+        (tok) => tok === dateInfo.isoDate || parseInt(tok, 10) === dateInfo.dayNum
+      );
+
+      // CASE 1: MISSING OUT-PUNCH (Only InTime present)
+      if (inM !== null && outM === null) {
+        const forgotInCutoffM = hhmmToMins(policy.forgotInCutoff);
+        if (inM >= forgotInCutoffM) {
+          const otHrs = isFriday ? policy.forgotInOtFri : policy.forgotInOtReg;
+          result.attCode = "P";
+          result.otHours = otHrs;
+          result.missingOutHighlight = true;
+          result.tooltip = `Single punch at ${minsToHhmm(inM)} (>= ${policy.forgotInCutoff}) -> Treated as Forgot In-Punch: P + ${otHrs}h OT`;
+        } else {
+          result.attCode = "P";
+          result.otHours = 0;
+          result.edCode = "";
+          result.missingOutHighlight = true;
+          result.tooltip = `InTime: ${minsToHhmm(inM)}, OutTime: MISSING -> Marked P with yellow highlight for verification`;
+        }
+        return result;
+      }
+
+      // CASE 2: MISSING IN-PUNCH (Only OutTime present)
+      if (inM === null && outM !== null) {
+        const forgotInCutoffM = hhmmToMins(policy.forgotInCutoff);
+        if (outM >= forgotInCutoffM) {
+          const otHrs = isFriday ? policy.forgotInOtFri : policy.forgotInOtReg;
+          result.attCode = "P";
+          result.otHours = otHrs;
+          result.missingOutHighlight = true;
+          result.tooltip = `Single OutPunch at ${minsToHhmm(outM)} (Missing InTime) -> Marked P + ${otHrs}h OT`;
+        } else {
+          result.attCode = "P";
+          result.missingOutHighlight = true;
+          result.tooltip = `Single OutPunch at ${minsToHhmm(outM)} (Missing InTime) -> Marked P for verification`;
+        }
+        return result;
+      }
+
+      // CASE 3: SUNDAY OR HOLIDAY DUTY (Special 6-hour shift: 08:00 to 14:00)
+      if (isSunday || isHoliday) {
+        const holStartM = hhmmToMins(policy.holStart);
+        const holEndM = hhmmToMins(policy.holEnd);
+        const specialCode = isHoliday ? policy.holidayCode : policy.sundayCode;
+        const grace = policy.lateGraceMins;
+
+        const workedMins = Math.max(0, outM - inM);
+        let lateDeduct = 0;
+        let earlyDeduct = 0;
+
+        if (inM > holStartM + grace) {
+          const lateMins = inM - holStartM;
+          lateDeduct = Math.ceil(lateMins / 60);
+        }
+        if (outM < holEndM - grace) {
+          const earlyMins = holEndM - outM;
+          if (earlyMins >= policy.earlyFullRoundMins) {
+            earlyDeduct = Math.floor(earlyMins / 60) + (earlyMins % 60 >= policy.earlyFullRoundMins ? 1 : (earlyMins % 60 >= policy.earlyHalfRoundMins ? 0.5 : 0));
+          } else if (earlyMins >= policy.earlyHalfRoundMins) {
+            earlyDeduct = 0.5;
+          }
+        }
+
+        if (workedMins < 210 || inM > holStartM + 120) {
+          result.attCode = "H";
+          result.edCode = specialCode;
+          result.tooltip = `${isHoliday ? "Holiday" : "Sunday"} (${minsToHhmm(inM)}–${minsToHhmm(outM)}): Half-day H + ${specialCode}`;
+        } else {
+          result.attCode = "P";
+          result.edCode = specialCode;
+          result.deductionHours = lateDeduct + earlyDeduct;
+          if (outM > holEndM) {
+            const extraMins = outM - holEndM;
+            const fullHours = Math.floor(extraMins / 60);
+            const remMins = extraMins % 60;
+            const otHrs = fullHours + (remMins >= policy.otMinMins ? 1 : 0);
+            if (otHrs > 0) result.otHours = otHrs;
+          }
+          result.tooltip = `${isHoliday ? "Holiday" : "Sunday"} (${minsToHhmm(inM)}–${minsToHhmm(outM)}): P + ${specialCode}${result.deductionHours ? `, Deduct: ${result.deductionHours}h` : ""}${result.otHours ? `, Extra OT: ${result.otHours}h` : ""}`;
+        }
+        return result;
+      }
+
+      // CASE 4: REGULAR WORKING DAY (MON-THU, FRI, SAT)
+      const dutyStartM = hhmmToMins(isFriday ? policy.friStart : policy.regStart);
+      const dutyEndM = hhmmToMins(isFriday ? policy.friEnd : policy.regEnd);
+      const halfInCutoffM = hhmmToMins(policy.halfInCutoff);
+      const halfOutCutoffM = hhmmToMins(policy.halfOutCutoff);
+      const nightCutoffM = hhmmToMins(policy.nightCutoff);
+
+      let isHalfDay = false;
+      let lateDeduct = 0;
+      let earlyDeduct = 0;
+
+      if (inM > halfInCutoffM) {
+        isHalfDay = true;
+      } else if (inM > dutyStartM + policy.lateGraceMins) {
+        const lateMins = inM - dutyStartM;
+        lateDeduct = Math.ceil(lateMins / policy.lateStepMins);
+      }
+
+      if (outM < halfOutCutoffM) {
+        isHalfDay = true;
+      } else if (outM < dutyEndM) {
+        const outHour = Math.floor(outM / 60);
+        const outMinPart = outM % 60;
+        let effectiveOutM = outM;
+
+        if (outMinPart >= policy.earlyFullRoundMins) {
+          effectiveOutM = (outHour + 1) * 60;
+        } else if (outMinPart >= policy.earlyHalfRoundMins) {
+          effectiveOutM = outHour * 60 + 30;
+        }
+
+        const diffMins = Math.max(0, dutyEndM - effectiveOutM);
+        earlyDeduct = Math.ceil(diffMins / 30) * 0.5;
+      }
+
+      result.attCode = isHalfDay ? "H" : "P";
+      if (!isHalfDay) {
+        result.deductionHours = lateDeduct + earlyDeduct;
+      } else {
+        if (inM > halfInCutoffM && outM >= halfOutCutoffM && outM < dutyEndM) {
+          result.deductionHours = earlyDeduct;
+        } else if (outM < halfOutCutoffM && inM <= halfInCutoffM && inM > dutyStartM + policy.lateGraceMins) {
+          result.deductionHours = lateDeduct;
+        }
+      }
+
+      if (outM > nightCutoffM) {
+        result.edCode = policy.nightCode;
+        result.otHours = 0;
+      } else if (outM > dutyEndM) {
+        const rawOtMins = outM - dutyEndM;
+        const fullOtHours = Math.floor(rawOtMins / 60);
+        const remOtMins = rawOtMins % 60;
+        const otHrs = fullOtHours + (remOtMins >= policy.otMinMins ? 1 : 0);
+        result.otHours = otHrs;
+      }
+
+      result.tooltip = `In: ${minsToHhmm(inM)} | Out: ${minsToHhmm(outM)} (${isFriday ? "Fri" : "Reg"}) -> Att: ${result.attCode}` +
+        (result.otHours ? ` | OT: ${result.otHours}h` : "") +
+        (result.edCode ? ` | ED: ${result.edCode}` : "") +
+        (result.deductionHours ? ` | Deduct: ${result.deductionHours}h` : "");
+
+      return result;
+    }
+
+    // ============================================================================
+    // MAIN PROCESSING PIPELINE
+    // ============================================================================
+
+    function processAttendance() {
+      if (!state.timeRecordData || !state.attnMeta) {
+        showToast("Please upload both TIME RECORD and FOR PAYMENT workbooks first.", "warning");
+        return;
+      }
+
+      readPolicyFromInputs();
+      const excludedSet = getExcludedCodeSet();
+      const startIso = els.periodStartInput.value || state.attnMeta.firstDateIso;
+      const endIso = els.periodEndInput.value || state.attnMeta.lastDateIso;
+
+      const activeDateCols = state.attnMeta.dateCols.filter((dc) => {
+        if (startIso && dc.isoDate < startIso) return false;
+        if (endIso && dc.isoDate > endIso) return false;
+        return true;
+      });
+
+      if (activeDateCols.length === 0) {
+        showToast("No date columns match the selected Start & End Date range.", "error");
+        return;
+      }
+
+      function getPunchForDate(trEmp, dc) {
+        if (!trEmp) return null;
+        if (trEmp.punchesByIso.has(dc.isoDate)) {
+          return trEmp.punchesByIso.get(dc.isoDate);
+        }
+        return trEmp.punchesByDay.get(dc.dayNum) || null;
+      }
+
+      const processed = [];
+      const seenNormCodes = new Set();
+
+      // 1. Process existing employees from ATTN roster (excluding ineligible codes)
+      for (const emp of state.attnMeta.roster) {
+        if (excludedSet.has(emp.normCode)) {
+          continue;
+        }
+        seenNormCodes.add(emp.normCode);
+
+        const trEmp = state.timeRecordData.employees.get(emp.normCode);
+        const dailyResults = [];
+        let hasAnyDuty = false;
+        let hasMissingOut = false;
+        let payableCount = 0;
+        let totalOt = 0;
+        let totalEd = 0;
+        let totalDeduct = 0;
+
+        for (const dc of activeDateCols) {
+          const punch = getPunchForDate(trEmp, dc);
+          const evalRes = evaluateDailyAttendance(punch, dc, state.policy);
+          dailyResults.push({ dateCol: dc, eval: evalRes });
+
+          if (evalRes.attCode === "P") {
+            payableCount += 1;
+            hasAnyDuty = true;
+          } else if (evalRes.attCode === "H") {
+            payableCount += 0.5;
+            hasAnyDuty = true;
+          }
+          if (evalRes.missingOutHighlight) hasMissingOut = true;
+          if (evalRes.otHours > 0) totalOt += evalRes.otHours;
+          if (evalRes.edCode) totalEd += 1;
+          if (evalRes.deductionHours > 0) totalDeduct += evalRes.deductionHours;
+        }
+
+        processed.push({
+          origRowIdx: emp.rowIdx,
+          sNo: emp.sNo,
+          code: emp.code,
+          cellType: emp.cellType,
+          normCode: emp.normCode,
+          name: emp.name || (trEmp ? trEmp.name : ""),
+          isNewAutoAdded: false,
+          hasAnyDuty,
+          hasMissingOut,
+          dailyResults,
+          payableCount,
+          totalOt,
+          totalEd,
+          totalDeduct
+        });
+      }
+
+      // 2. Auto-discover any employee in TIME RECORD with >= 1 duty in the period,
+      //    NOT in excludedSet, and NOT already in ATTN roster
+      let nextSNo = processed.reduce((max, r) => Math.max(max, Number(r.sNo) || 0), 0) + 1;
+
+      for (const [normCode, trEmp] of state.timeRecordData.employees.entries()) {
+        if (excludedSet.has(normCode) || seenNormCodes.has(normCode)) {
+          continue;
+        }
+
+        const dailyResults = [];
+        let hasAnyDuty = false;
+        let hasMissingOut = false;
+        let payableCount = 0;
+        let totalOt = 0;
+        let totalEd = 0;
+        let totalDeduct = 0;
+
+        for (const dc of activeDateCols) {
+          const punch = getPunchForDate(trEmp, dc);
+          const evalRes = evaluateDailyAttendance(punch, dc, state.policy);
+          dailyResults.push({ dateCol: dc, eval: evalRes });
+
+          if (evalRes.attCode === "P") {
+            payableCount += 1;
+            hasAnyDuty = true;
+          } else if (evalRes.attCode === "H") {
+            payableCount += 0.5;
+            hasAnyDuty = true;
+          }
+          if (evalRes.missingOutHighlight) hasMissingOut = true;
+          if (evalRes.otHours > 0) totalOt += evalRes.otHours;
+          if (evalRes.edCode) totalEd += 1;
+          if (evalRes.deductionHours > 0) totalDeduct += evalRes.deductionHours;
+        }
+
+        if (hasAnyDuty) {
+          processed.push({
+            origRowIdx: null,
+            sNo: nextSNo++,
+            code: trEmp.code,
+            cellType: trEmp.cellType,
+            normCode,
+            name: trEmp.name,
+            isNewAutoAdded: true,
+            hasAnyDuty: true,
+            hasMissingOut,
+            dailyResults,
+            payableCount,
+            totalOt,
+            totalEd,
+            totalDeduct
+          });
+        }
+      }
+
+      state.processedRows = processed;
+      state.activeDateCols = activeDateCols;
+
+      buildPaymentPreviewRows();
+      updateDashboardAndPreview();
+      els.exportBtn.disabled = false;
+      showToast(`Processed ${processed.filter((r) => r.hasAnyDuty).length} active employees across ${activeDateCols.length} days.`, "success");
+    }
+
+    function buildPaymentPreviewRows() {
+      const attnMap = new Map();
+      state.processedRows.forEach((r) => {
+        attnMap.set(r.normCode, r);
+      });
+
+      const payRows = [];
+      const seenInPay = new Set();
+
+      if (state.paymentMeta && state.paymentMeta.employees) {
+        for (const pe of state.paymentMeta.employees) {
+          seenInPay.add(pe.normCode);
+          const matchedAttn = attnMap.get(pe.normCode);
+          payRows.push({
+            slNo: pe.slNo,
+            code: pe.code,
+            normCode: pe.normCode,
+            name: pe.name,
+            dailyRate: pe.dailyRate || "",
+            presentDays: matchedAttn ? matchedAttn.payableCount : 0,
+            otRate: pe.otRate || "",
+            otHours: matchedAttn ? matchedAttn.totalOt : 0,
+            edCount: matchedAttn ? matchedAttn.totalEd : 0,
+            deductHours: matchedAttn ? matchedAttn.totalDeduct : 0,
+            ifsc: pe.ifsc || "",
+            account: pe.account || "",
+            isNewAutoAdded: false,
+            hasAnyDuty: matchedAttn ? matchedAttn.hasAnyDuty : false,
+            hasMissingOut: matchedAttn ? matchedAttn.hasMissingOut : false
+          });
+        }
+      }
+
+      let nextSl = payRows.reduce((max, r) => Math.max(max, Number(r.slNo) || 0), 0) + 1;
+      for (const ar of state.processedRows) {
+        if (ar.hasAnyDuty && !seenInPay.has(ar.normCode)) {
+          seenInPay.add(ar.normCode);
+          payRows.push({
+            slNo: nextSl++,
+            code: ar.code,
+            normCode: ar.normCode,
+            name: ar.name,
+            dailyRate: "",
+            presentDays: ar.payableCount,
+            otRate: "",
+            otHours: ar.totalOt,
+            edCount: ar.totalEd,
+            deductHours: ar.totalDeduct,
+            ifsc: "",
+            account: "",
+            isNewAutoAdded: true,
+            hasAnyDuty: true,
+            hasMissingOut: ar.hasMissingOut
+          });
+        }
+      }
+
+      state.paymentPreviewRows = payRows;
+    }
+
+    // ============================================================================
+    // UI RENDERING: KPI CARDS, ALERTS & LIVE TABS PREVIEW (ATTN & PAYMENT)
+    // ============================================================================
+
+    function updateDashboardAndPreview() {
+      const rows = state.processedRows;
+      const activeRows = rows.filter((r) => r.hasAnyDuty);
+      const newPayRows = state.paymentPreviewRows.filter((r) => r.isNewAutoAdded);
+      const missingOutRows = activeRows.filter((r) => r.hasMissingOut);
+
+      const totalPayable = activeRows.reduce((s, r) => s + r.payableCount, 0);
+      const totalOt = activeRows.reduce((s, r) => s + r.totalOt, 0);
+      const totalEd = activeRows.reduce((s, r) => s + r.totalEd, 0);
+      const totalDeduct = activeRows.reduce((s, r) => s + r.totalDeduct, 0);
+
+      els.kpiSection.classList.remove("hidden");
+      els.kpiActiveCount.textContent = activeRows.length;
+      els.kpiSkippedCount.textContent = `${rows.length - activeRows.length} absent in period`;
+      els.kpiNewCount.textContent = newPayRows.length;
+      els.kpiMissingOutCount.textContent = missingOutRows.length;
+      els.kpiPayableDays.textContent = totalPayable % 1 === 0 ? totalPayable : totalPayable.toFixed(1);
+      els.kpiTotalOt.textContent = totalOt % 1 === 0 ? totalOt : totalOt.toFixed(1);
+      els.kpiTotalEd.textContent = totalEd;
+      els.kpiTotalDeduct.textContent = totalDeduct % 1 === 0 ? totalDeduct : totalDeduct.toFixed(1);
+
+      if (newPayRows.length > 0) {
+        els.tabPaymentBadge.textContent = `+${newPayRows.length} New`;
+        els.tabPaymentBadge.classList.remove("hidden");
+      } else {
+        els.tabPaymentBadge.classList.add("hidden");
+      }
+
+      if (state.activeDateCols && state.activeDateCols.length > 0) {
+        const first = state.activeDateCols[0].isoDate;
+        const last = state.activeDateCols[state.activeDateCols.length - 1].isoDate;
+        els.previewPeriodTag.textContent = `${first} to ${last} (${state.activeDateCols.length} days)`;
+        els.previewPeriodTag.classList.remove("hidden");
+      }
+
+      els.alertsBanner.innerHTML = "";
+      if (newPayRows.length > 0 || missingOutRows.length > 0) {
+        els.alertsBanner.classList.remove("hidden");
+        if (newPayRows.length > 0) {
+          const listStr = newPayRows.map((r) => `${r.code} (${r.name})`).join(", ");
+          els.alertsBanner.innerHTML += `
+            <div class="bg-sky-50 border border-sky-200 text-sky-900 px-4 py-3 rounded-xl text-xs flex items-start gap-2.5">
+              <span class="px-2 py-0.5 bg-sky-200 text-sky-900 font-bold rounded-md shrink-0">NEW</span>
+              <div>
+                <p class="font-bold">${newPayRows.length} Unlisted Employee(s) Auto-Added to BOTH ATTN &amp; PAYMENT Sheets (Highlighted in Cyan):</p>
+                <p class="text-sky-800 mt-0.5">${listStr} — VLOOKUP formulas are already linked in PAYMENT; just enter their Daily Rate, OT Rate &amp; Bank Details.</p>
+              </div>
+            </div>`;
+        }
+        if (missingOutRows.length > 0) {
+          const listStr = missingOutRows.map((r) => `${r.code} (${r.name})`).join(", ");
+          els.alertsBanner.innerHTML += `
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-xs flex items-start gap-2.5">
+              <span class="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold rounded-md shrink-0">VERIFY</span>
+              <div>
+                <p class="font-bold">${missingOutRows.length} Employee(s) Have Missing Out-Punch (Highlighted in Yellow):</p>
+                <p class="text-amber-800 mt-0.5">${listStr} — Marked as "P" with blank OT/ED for manual verification.</p>
+              </div>
+            </div>`;
+        }
+      } else {
+        els.alertsBanner.classList.add("hidden");
+      }
+
+      renderPreviewTable();
+    }
+
+    function switchPreviewTab(tab) {
+      state.activePreviewTab = tab;
+      if (tab === "ATTN") {
+        els.tabAttnBtn.className = "px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition cursor-pointer";
+        els.tabPaymentBtn.className = "px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        els.tabPaymentBtn.className = "px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition cursor-pointer";
+        els.tabAttnBtn.className = "px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      }
+      renderPreviewTable();
+    }
+
+    els.tabAttnBtn.addEventListener("click", () => switchPreviewTab("ATTN"));
+    els.tabPaymentBtn.addEventListener("click", () => switchPreviewTab("PAYMENT"));
+
+    function renderPreviewTable() {
+      if (!state.processedRows || state.processedRows.length === 0) return;
+
+      if (state.activePreviewTab === "PAYMENT") {
+        renderPaymentPreviewTable();
+        return;
+      }
+
+      const filterMode = els.filterSelect.value;
+      const query = (els.searchInput.value || "").trim().toLowerCase();
+
+      const filtered = state.processedRows.filter((row) => {
+        if (filterMode === "active" && !row.hasAnyDuty) return false;
+        if (filterMode === "new" && !row.isNewAutoAdded) return false;
+        if (filterMode === "missing_out" && !row.hasMissingOut) return false;
+        if (filterMode === "deductions" && row.totalDeduct <= 0) return false;
+
+        if (query) {
+          const matchCode = String(row.code).toLowerCase().includes(query);
+          const matchName = String(row.name).toLowerCase().includes(query);
+          if (!matchCode && !matchName) return false;
+        }
+        return true;
+      });
+
+      const dCols = state.activeDateCols || [];
+      const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+      let theadHtml = `<tr>
+        <th rowspan="2" class="sticky-col-1 bg-slate-200 border border-slate-300 px-2.5 py-2 text-center font-bold w-[52px]">S.NO</th>
+        <th rowspan="2" class="sticky-col-2 bg-slate-200 border border-slate-300 px-2.5 py-2 text-left font-bold w-[80px]">E. Code</th>
+        <th rowspan="2" class="sticky-col-3 bg-slate-200 border border-slate-300 px-3 py-2 text-left font-bold min-w-[170px]">Employee Name</th>`;
+
+      for (const dc of dCols) {
+        const isSun = dc.dow === 0;
+        const isFri = dc.dow === 5;
+        const bgClass = isSun ? "bg-rose-100 text-rose-900" : isFri ? "bg-indigo-100 text-indigo-900" : "bg-slate-200 text-slate-800";
+        theadHtml += `<th colspan="3" class="${bgClass} border border-slate-300 px-2 py-1.5 text-center font-bold whitespace-nowrap">
+          ${dc.isoDate} <span class="font-normal text-[10px]">(${dayNames[dc.dow]})</span>
+        </th>`;
+      }
+
+      theadHtml += `
+        <th rowspan="2" class="bg-indigo-600 text-white border border-slate-300 px-2.5 py-2 text-center font-bold whitespace-nowrap">Payable<br/><span class="text-[10px] font-normal">(Col AE)</span></th>
+        <th rowspan="2" class="bg-rose-600 text-white border border-slate-300 px-2.5 py-2 text-center font-bold whitespace-nowrap">Late/Early<br/><span class="text-[10px] font-normal">(Col AF)</span></th>
+        <th rowspan="2" class="bg-emerald-600 text-white border border-slate-300 px-2.5 py-2 text-center font-bold whitespace-nowrap">OT Hrs<br/><span class="text-[10px] font-normal">(Col AG)</span></th>
+        <th rowspan="2" class="bg-purple-600 text-white border border-slate-300 px-2.5 py-2 text-center font-bold whitespace-nowrap">ED/Night<br/><span class="text-[10px] font-normal">(Col AH)</span></th>
+      </tr><tr>`;
+
+      for (const dc of dCols) {
+        theadHtml += `
+          <th class="bg-slate-100 border border-slate-300 px-1.5 py-1 text-center text-[10px] font-semibold text-slate-600">ATT</th>
+          <th class="bg-slate-100 border border-slate-300 px-1.5 py-1 text-center text-[10px] font-semibold text-slate-600">OT</th>
+          <th class="bg-slate-100 border border-slate-300 px-1.5 py-1 text-center text-[10px] font-semibold text-slate-600">ED</th>`;
+      }
+      theadHtml += `</tr>`;
+      els.previewThead.innerHTML = theadHtml;
+
+      let tbodyHtml = "";
+      filtered.forEach((row, idx) => {
+        const rowBg = row.isNewAutoAdded ? "bg-sky-50 hover:bg-sky-100/80" : "bg-white hover:bg-slate-50";
+        const stickyBg = row.isNewAutoAdded ? "bg-sky-100" : "bg-white";
+
+        tbodyHtml += `<tr class="${rowBg} transition-colors">
+          <td class="sticky-col-1 ${stickyBg} border border-slate-200 px-2.5 py-2 text-center font-medium text-slate-600">${idx + 1}</td>
+          <td class="sticky-col-2 ${stickyBg} border border-slate-200 px-2.5 py-2 font-bold text-slate-800 whitespace-nowrap">
+            ${row.code}
+            ${row.isNewAutoAdded ? '<span class="ml-1 px-1 py-0.5 text-[9px] bg-sky-200 text-sky-900 rounded font-bold">NEW</span>' : ""}
+          </td>
+          <td class="sticky-col-3 ${stickyBg} border border-slate-200 px-3 py-2 font-medium text-slate-900 whitespace-nowrap">${row.name}</td>`;
+
+        for (const item of row.dailyResults) {
+          const ev = item.eval;
+          const tip = ev.tooltip.replace(/"/g, "&quot;");
+
+          let attCellClass = "text-slate-400";
+          if (ev.missingOutHighlight) {
+            attCellClass = "bg-amber-200 text-amber-950 font-bold";
+          } else if (ev.attCode === "P") {
+            attCellClass = "text-emerald-700 font-bold";
+          } else if (ev.attCode === "H") {
+            attCellClass = "bg-orange-100 text-orange-800 font-bold";
+          }
+
+          const otDisp = ev.otHours > 0 ? (ev.otHours % 1 === 0 ? ev.otHours : ev.otHours.toFixed(1)) : "";
+          const otClass = ev.otHours > 0 ? "text-indigo-700 font-semibold" : "text-slate-400";
+
+          let edClass = "text-slate-400";
+          if (ev.edCode === "NP") edClass = "bg-purple-100 text-purple-800 font-bold";
+          else if (ev.edCode === "WP" || ev.edCode === "HP") edClass = "bg-teal-100 text-teal-800 font-bold";
+
+          tbodyHtml += `
+            <td title="${tip}" class="${attCellClass} border border-slate-200 px-1.5 py-1.5 text-center cursor-help">${ev.attCode}</td>
+            <td title="${tip}" class="${otClass} border border-slate-200 px-1.5 py-1.5 text-center cursor-help">${otDisp}</td>
+            <td title="${tip}" class="${edClass} border border-slate-200 px-1.5 py-1.5 text-center cursor-help">${ev.edCode}</td>`;
+        }
+
+        const payDisp = row.payableCount > 0 ? (row.payableCount % 1 === 0 ? row.payableCount : row.payableCount.toFixed(1)) : "0";
+        const dedDisp = row.totalDeduct > 0 ? (row.totalDeduct % 1 === 0 ? row.totalDeduct : row.totalDeduct.toFixed(1)) : "";
+        const otSumDisp = row.totalOt > 0 ? (row.totalOt % 1 === 0 ? row.totalOt : row.totalOt.toFixed(1)) : "0";
+
+        tbodyHtml += `
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-indigo-700 bg-indigo-50/40">${payDisp}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-rose-700 bg-rose-50/40">${dedDisp}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-emerald-700 bg-emerald-50/40">${otSumDisp}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-purple-700 bg-purple-50/40">${row.totalEd}</td>
+        </tr>`;
+      });
+
+      if (filtered.length === 0) {
+        tbodyHtml = `<tr><td colspan="${3 + dCols.length * 3 + 4}" class="py-10 text-center text-slate-500">No employees match the current filter criteria.</td></tr>`;
+      }
+
+      els.previewTbody.innerHTML = tbodyHtml;
+      els.emptyState.classList.add("hidden");
+      els.tableWrapper.classList.remove("hidden");
+    }
+
+    function renderPaymentPreviewTable() {
+      const filterMode = els.filterSelect.value;
+      const query = (els.searchInput.value || "").trim().toLowerCase();
+
+      const filtered = state.paymentPreviewRows.filter((row) => {
+        if (filterMode === "active" && !row.hasAnyDuty) return false;
+        if (filterMode === "new" && !row.isNewAutoAdded) return false;
+        if (filterMode === "missing_out" && !row.hasMissingOut) return false;
+        if (filterMode === "deductions" && row.deductHours <= 0) return false;
+
+        if (query) {
+          const matchCode = String(row.code).toLowerCase().includes(query);
+          const matchName = String(row.name).toLowerCase().includes(query);
+          if (!matchCode && !matchName) return false;
+        }
+        return true;
+      });
+
+      els.previewThead.innerHTML = `<tr>
+        <th class="bg-slate-200 border border-slate-300 px-2.5 py-2 text-center font-bold">SL NO.</th>
+        <th class="bg-slate-200 border border-slate-300 px-2.5 py-2 text-left font-bold">CODE (Exact)</th>
+        <th class="bg-slate-200 border border-slate-300 px-3 py-2 text-left font-bold">NAME</th>
+        <th class="bg-slate-200 border border-slate-300 px-2.5 py-2 text-right font-bold">DAILY RATE</th>
+        <th class="bg-indigo-100 text-indigo-900 border border-slate-300 px-2.5 py-2 text-center font-bold">PRESENT DAY<br/><span class="text-[10px] font-normal">(VLOOKUP Col 30)</span></th>
+        <th class="bg-slate-200 border border-slate-300 px-2.5 py-2 text-right font-bold">OT RATE</th>
+        <th class="bg-emerald-100 text-emerald-900 border border-slate-300 px-2.5 py-2 text-center font-bold">OVERTIME HRS<br/><span class="text-[10px] font-normal">(VLOOKUP Col 32)</span></th>
+        <th class="bg-purple-100 text-purple-900 border border-slate-300 px-2.5 py-2 text-center font-bold">EXTRA DUTY<br/><span class="text-[10px] font-normal">(VLOOKUP Col 33)</span></th>
+        <th class="bg-rose-100 text-rose-900 border border-slate-300 px-2.5 py-2 text-center font-bold">EARLY/LATE HRS<br/><span class="text-[10px] font-normal">(VLOOKUP Col 31)</span></th>
+        <th class="bg-slate-200 border border-slate-300 px-2.5 py-2 text-left font-bold">IFSC CODE</th>
+        <th class="bg-slate-200 border border-slate-300 px-2.5 py-2 text-left font-bold">BENEFICIARY ACCOUNT</th>
+      </tr>`;
+
+      let tbodyHtml = "";
+      filtered.forEach((row) => {
+        const rowBg = row.isNewAutoAdded ? "bg-sky-50 hover:bg-sky-100/80" : "bg-white hover:bg-slate-50";
+        tbodyHtml += `<tr class="${rowBg}">
+          <td class="border border-slate-200 px-2.5 py-2 text-center text-slate-600">${row.slNo}</td>
+          <td class="border border-slate-200 px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap">
+            ${row.code}
+            ${row.isNewAutoAdded ? '<span class="ml-1 px-1.5 py-0.5 text-[9px] bg-sky-200 text-sky-900 rounded font-bold">AUTO-ADDED</span>' : ""}
+          </td>
+          <td class="border border-slate-200 px-3 py-2 font-medium text-slate-900 whitespace-nowrap">${row.name}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-right text-slate-700">${row.dailyRate !== "" ? row.dailyRate : '<span class="text-sky-600 italic text-[11px]">Enter Rate</span>'}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-indigo-700 bg-indigo-50/30">${row.presentDays}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-right text-slate-700">${row.otRate !== "" ? row.otRate : '<span class="text-sky-600 italic text-[11px]">Enter Rate</span>'}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-emerald-700 bg-emerald-50/30">${row.otHours}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-purple-700 bg-purple-50/30">${row.edCount}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-rose-700 bg-rose-50/30">${row.deductHours}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-slate-600">${row.ifsc || '<span class="text-slate-400 text-[11px]">—</span>'}</td>
+          <td class="border border-slate-200 px-2.5 py-2 text-slate-600">${row.account || '<span class="text-slate-400 text-[11px]">—</span>'}</td>
+        </tr>`;
+      });
+
+      if (filtered.length === 0) {
+        tbodyHtml = `<tr><td colspan="11" class="py-10 text-center text-slate-500">No employees match the current filter criteria.</td></tr>`;
+      }
+
+      els.previewTbody.innerHTML = tbodyHtml;
+      els.emptyState.classList.add("hidden");
+      els.tableWrapper.classList.remove("hidden");
+    }
+
+    els.searchInput.addEventListener("input", renderPreviewTable);
+    els.filterSelect.addEventListener("change", renderPreviewTable);
+
+    // ============================================================================
+    // IN-PLACE EXCEL EXPORT ENGINE (PRESERVES ORIGINAL PAYMENT FORMAT & LEADING ZEROS)
+    // ============================================================================
+
+    function exportProcessedWorkbook() {
+      if (!state.paymentWorkbook || !state.attnMeta || !state.processedRows) {
+        showToast("Nothing to export yet. Please process attendance first.", "warning");
+        return;
+      }
+
+      try {
+        const wbOut = XLSX.utils.book_new();
+        const attnName = state.attnMeta.sheetName;
+        const origAttnWs = state.paymentWorkbook.Sheets[attnName];
+
+        // ------------------------------------------------------------------------
+        // PART 1: BUILD / UPDATE "ATTN" SHEET PRESERVING HEADERS, STYLES & LEADING ZEROS
+        // ------------------------------------------------------------------------
+        const newAttnWs = {};
+        const dCols = state.activeDateCols;
+        const firstDateStartCol = dCols[0].startCol;
+        const lastDateEndCol = dCols[dCols.length - 1].startCol + 2;
+
+        const firstColLetter = colIdxToLetter(firstDateStartCol);
+        const lastColLetter = colIdxToLetter(lastDateEndCol);
+
+        const colAE = state.attnMeta.summaryCols.payable;   // 30 (AE)
+        const colAF = state.attnMeta.summaryCols.lateEarly; // 31 (AF)
+        const colAG = state.attnMeta.summaryCols.ot;        // 32 (AG)
+        const colAH = state.attnMeta.summaryCols.edNight;   // 33 (AH)
+        const maxColIdx = Math.max(colAH, lastDateEndCol);
+
+        const blackThinBorder = {
+          top: { style: "thin", color: { rgb: "000000" } },
+          bottom: { style: "thin", color: { rgb: "000000" } },
+          left: { style: "thin", color: { rgb: "000000" } },
+          right: { style: "thin", color: { rgb: "000000" } }
+        };
+
+        const dayNamesUpper = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+
+        // Build exact 3-row header with explicit borders, fills, fonts, and number formats
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c <= maxColIdx; c++) {
+            const addr = XLSX.utils.encode_cell({ r, c });
+            const origCell = origAttnWs[addr];
+            const cell = origCell ? cloneCell(origCell) : { v: "", t: "s" };
+
+            let fillRgb = "FFFFFF";
+            let fontObj = { name: "Calibri", sz: 12, bold: true, color: { rgb: "000000" } };
+
+            if (c >= 3 && c < colAE) {
+              if (r === 0) {
+                fillRgb = "EAD1DC";
+              } else if (r === 1) {
+                fillRgb = "D9D2E9";
+                cell.z = "[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy";
+              } else if (r === 2) {
+                fillRgb = "FFFFFF";
+              }
+            } else if (c <= 2 && r === 2) {
+              fillRgb = "D9EAD3";
+              fontObj = { name: "Calibri", sz: 13, bold: true, color: { rgb: "000000" } };
+            } else if (c >= colAE && c <= colAH) {
+              fillRgb = "CFE2F3";
+              fontObj = { name: "Arial Narrow", sz: 12, bold: true, color: { rgb: "000000" } };
+            }
+
+            cell.s = {
+              font: fontObj,
+              fill: { fgColor: { rgb: fillRgb } },
+              alignment: { horizontal: "center", vertical: "center", wrapText: true },
+              border: blackThinBorder
+            };
+            newAttnWs[addr] = cell;
+          }
+        }
+
+        // Ensure day names in Row 1 match each active date column's weekday
+        for (const dc of dCols) {
+          const dayCellAddr = XLSX.utils.encode_cell({ r: 0, c: dc.startCol });
+          if (newAttnWs[dayCellAddr] && !newAttnWs[dayCellAddr].f) {
+            newAttnWs[dayCellAddr].v = dayNamesUpper[dc.dow];
+            newAttnWs[dayCellAddr].t = "s";
+          }
+        }
+
+        // Preserve and enforce all ATTN header merges
+        const attnMerges = origAttnWs["!merges"]
+          ? JSON.parse(JSON.stringify(origAttnWs["!merges"])).filter((m) => m.s.r < 3)
+          : [];
+        for (let c = colAE; c <= colAH; c++) {
+          if (!attnMerges.some((m) => m.s.r === 0 && m.s.c === c && m.e.r === 2 && m.e.c === c)) {
+            attnMerges.push({ s: { r: 0, c }, e: { r: 2, c } });
+          }
+        }
+        newAttnWs["!merges"] = attnMerges;
+
+        // Write all active employees (existing + newly discovered) starting at Row 4 (index 3)
+        const activeRows = state.processedRows.filter((r) => r.hasAnyDuty);
+        const nightCode = state.policy.nightCode || "NP";
+        const sunCode = state.policy.sundayCode || "WP";
+        const holCode = state.policy.holidayCode || "HP";
+
+        activeRows.forEach((empRow, idx) => {
+          const r = 3 + idx;
+          const excelRowNum = r + 1;
+          const baseRowFillRgb = empRow.isNewAutoAdded ? "E0F2FE" : "FFFFFF";
+
+          const makeAttnDataStyle = (overrideFillRgb = null, bold = false, align = "center", fontColor = "000000") => ({
+            font: { name: "Calibri", sz: 10, bold, color: { rgb: fontColor } },
+            fill: { fgColor: { rgb: overrideFillRgb || baseRowFillRgb } },
+            alignment: { horizontal: align, vertical: "center", wrapText: true },
+            border: blackThinBorder
+          });
+
+          for (let c = 0; c <= maxColIdx; c++) {
+            newAttnWs[XLSX.utils.encode_cell({ r, c })] = {
+              v: "",
+              t: "s",
+              s: makeAttnDataStyle(null, false, "center")
+            };
+          }
+
+          // Col A: S. NO.
+          newAttnWs[XLSX.utils.encode_cell({ r, c: 0 })] = {
+            v: idx + 1,
+            t: "n",
+            s: makeAttnDataStyle(null, false, "center")
+          };
+
+          // Col B: E. Code — Preserve exact string with leading zeros (e.g. "0967")
+          const codePayload = buildCodeCellPayload(empRow.code, empRow.cellType);
+          newAttnWs[XLSX.utils.encode_cell({ r, c: 1 })] = {
+            ...codePayload,
+            s: makeAttnDataStyle(null, true, "center")
+          };
+
+          // Col C: Name
+          newAttnWs[XLSX.utils.encode_cell({ r, c: 2 })] = {
+            v: empRow.name,
+            t: "s",
+            s: makeAttnDataStyle(null, empRow.isNewAutoAdded, "center")
+          };
+
+          // Daily 3-Column Blocks
+          for (const item of empRow.dailyResults) {
+            const cAtt = item.dateCol.startCol;
+            const cOt = cAtt + 1;
+            const cEd = cAtt + 2;
+            const ev = item.eval;
+
+            const attFill = ev.missingOutHighlight ? "FEF08A" : null;
+            newAttnWs[XLSX.utils.encode_cell({ r, c: cAtt })] = {
+              v: ev.attCode || "",
+              t: "s",
+              s: makeAttnDataStyle(attFill, Boolean(ev.attCode), "center")
+            };
+
+            if (ev.otHours > 0) {
+              newAttnWs[XLSX.utils.encode_cell({ r, c: cOt })] = {
+                v: ev.otHours / 24,
+                t: "n",
+                z: "h:mm",
+                s: makeAttnDataStyle(null, false, "center")
+              };
+            } else {
+              newAttnWs[XLSX.utils.encode_cell({ r, c: cOt })] = {
+                v: "",
+                t: "s",
+                s: makeAttnDataStyle(null, false, "center")
+              };
+            }
+
+            newAttnWs[XLSX.utils.encode_cell({ r, c: cEd })] = {
+              v: ev.edCode || "",
+              t: "s",
+              s: makeAttnDataStyle(null, Boolean(ev.edCode), "center")
+            };
+          }
+
+          // Col AE: Payable Count
+          newAttnWs[XLSX.utils.encode_cell({ r, c: colAE })] = {
+            f: `COUNTIF(${firstColLetter}${excelRowNum}:${lastColLetter}${excelRowNum},"P")+COUNTIF(${firstColLetter}${excelRowNum}:${lastColLetter}${excelRowNum},"H")*0.5`,
+            v: empRow.payableCount,
+            t: "n",
+            s: makeAttnDataStyle(null, false, "center")
+          };
+
+          // Col AF: Late & Early Leave
+          newAttnWs[XLSX.utils.encode_cell({ r, c: colAF })] = {
+            v: empRow.totalDeduct > 0 ? empRow.totalDeduct : 0,
+            t: "n",
+            s: makeAttnDataStyle(null, false, "center")
+          };
+
+          // Col AG: OT Hours
+          newAttnWs[XLSX.utils.encode_cell({ r, c: colAG })] = {
+            f: `SUM(${firstColLetter}${excelRowNum}:${lastColLetter}${excelRowNum})*24`,
+            v: empRow.totalOt,
+            t: "n",
+            z: "0.0",
+            s: makeAttnDataStyle(null, false, "center")
+          };
+
+          // Col AH: ED/Night Count
+          newAttnWs[XLSX.utils.encode_cell({ r, c: colAH })] = {
+            f: `COUNTIF(${firstColLetter}${excelRowNum}:${lastColLetter}${excelRowNum},"${nightCode}")+COUNTIF(${firstColLetter}${excelRowNum}:${lastColLetter}${excelRowNum},"${sunCode}")+COUNTIF(${firstColLetter}${excelRowNum}:${lastColLetter}${excelRowNum},"${holCode}")`,
+            v: empRow.totalEd,
+            t: "n",
+            s: makeAttnDataStyle(null, false, "center")
+          };
+        });
+
+        const lastAttnDataRow = Math.max(4, 3 + activeRows.length);
+        const attnTotalRowIdx = lastAttnDataRow;
+
+        // Bottom TOTAL row in ATTN
+        for (let c = 0; c <= maxColIdx; c++) {
+          const addr = XLSX.utils.encode_cell({ r: attnTotalRowIdx, c });
+          const isSummaryCol = c === colAE || c === colAF || c === colAG || c === colAH;
+          const cellStyle = {
+            font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "000000" } },
+            alignment: { horizontal: "center", vertical: "center" },
+            border: isSummaryCol ? { bottom: { style: "thin", color: { rgb: "000000" } } } : {}
+          };
+          if (isSummaryCol) {
+            const colLet = colIdxToLetter(c);
+            newAttnWs[addr] = {
+              f: `SUM(${colLet}4:${colLet}${lastAttnDataRow})`,
+              t: "n",
+              s: cellStyle
+            };
+          } else {
+            newAttnWs[addr] = { v: "", t: "s", s: cellStyle };
+          }
+        }
+
+        newAttnWs["!ref"] = XLSX.utils.encode_range({
+          s: { r: 0, c: 0 },
+          e: { r: attnTotalRowIdx, c: maxColIdx }
+        });
+
+        const attnColsMeta = [{ wch: 9 }, { wch: 15 }, { wch: 38 }];
+        for (let c = 3; c <= maxColIdx; c++) {
+          attnColsMeta.push({ wch: c >= colAE ? 13.5 : 9 });
+        }
+        newAttnWs["!cols"] = attnColsMeta;
+
+        const attnRowsMeta = [{ hpt: 23 }, { hpt: 23 }, { hpt: 36 }];
+        for (let r = 3; r < attnTotalRowIdx; r++) {
+          attnRowsMeta[r] = { hpt: 19 };
+        }
+        attnRowsMeta[attnTotalRowIdx] = { hpt: 20 };
+        newAttnWs["!rows"] = attnRowsMeta;
+
+        XLSX.utils.book_append_sheet(wbOut, newAttnWs, attnName);
+
+        // ------------------------------------------------------------------------
+        // PART 2: CLONE & HYDRATE "PAYMENT" SHEET WITH 100% EXPLICIT BORDERS,
+        //         FILLS, FONTS, COLUMN WIDTHS, ROW HEIGHTS & SHIFTED MERGES/FORMULAS
+        // ------------------------------------------------------------------------
+        for (const sName of state.paymentWorkbook.SheetNames) {
+          if (sName === attnName) continue;
+
+          const origWs = state.paymentWorkbook.Sheets[sName];
+          const wsCopy = {};
+          const origRange = XLSX.utils.decode_range(origWs["!ref"] || "A1:V240");
+
+          Object.keys(origWs).forEach((key) => {
+            if (key.startsWith("!") && key !== "!ref") {
+              wsCopy[key] = JSON.parse(JSON.stringify(origWs[key]));
+            }
+          });
+
+          if (state.paymentMeta && sName === state.paymentMeta.sheetName) {
+            const pm = state.paymentMeta;
+            const newEmployeesToInsert = state.paymentPreviewRows.filter((r) => r.isNewAutoAdded);
+            const insertCount = newEmployeesToInsert.length;
+
+            const insertStartRowIdx = pm.lastEmpRowIdx + 1;
+            const firstFooterRowIdx = pm.totalRowIdx;
+            const availableBufferRows = Math.max(0, firstFooterRowIdx - insertStartRowIdx);
+            const footerShiftDelta = Math.max(0, insertCount - availableBufferRows);
+
+            const hydratePaymentCellStyle = (cell, r, c, isNewRow = false) => {
+              const existingS = cell.s ? JSON.parse(JSON.stringify(cell.s)) : {};
+              if (r === 0) {
+                cell.s = {
+                  font: existingS.font || { name: "Calibri", sz: 20, bold: true, color: { rgb: "000000" } },
+                  fill: existingS.fill || { fgColor: { rgb: "FCE5CD" } },
+                  alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                  border: blackThinBorder
+                };
+              } else if (r === pm.headerRowIdx) {
+                cell.s = {
+                  font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "000000" } },
+                  fill: existingS.fill || { fgColor: { rgb: "D9EAD3" } },
+                  alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                  border: blackThinBorder
+                };
+              } else {
+                const fillObj = isNewRow
+                  ? { fgColor: { rgb: "E0F2FE" } }
+                  : (existingS.fill || { fgColor: { rgb: "FFFFFF" } });
+                cell.s = {
+                  font: existingS.font || { name: "Calibri", sz: 10, bold: c === 1 && isNewRow, color: { rgb: "000000" } },
+                  fill: fillObj,
+                  alignment: existingS.alignment || { horizontal: "center", vertical: "center", wrapText: true },
+                  border: blackThinBorder
+                };
+              }
+            };
+
+            // 1. Copy & hydrate all rows BEFORE insertStartRowIdx
+            for (let r = 0; r < insertStartRowIdx; r++) {
+              for (let c = 0; c <= origRange.e.c; c++) {
+                const addr = XLSX.utils.encode_cell({ r, c });
+                const cell = cloneCell(origWs[addr]) || { v: "", t: "s" };
+
+                if (r >= pm.firstEmpRowIdx && c === 1 && cell.v !== undefined && cell.v !== "") {
+                  const exact = extractExactCodeFromCell(cell);
+                  const payload = buildCodeCellPayload(exact.displayCode, exact.cellType);
+                  cell.v = payload.v;
+                  cell.t = payload.t;
+                  if (payload.z) cell.z = payload.z;
+                }
+
+                if (cell.f && typeof cell.f === "string") {
+                  cell.f = cell.f.replace(/(ATTN!\$?B\$?4:\$?AH\$?)\d+/gi, `$1${lastAttnDataRow}`);
+                }
+
+                hydratePaymentCellStyle(cell, r, c, false);
+                wsCopy[addr] = cell;
+              }
+            }
+
+            // 2. Copy & hydrate footer rows (Totals row + FOR CANTEEN PAID block) shifted down by footerShiftDelta
+            for (let r = firstFooterRowIdx; r <= origRange.e.r; r++) {
+              const targetR = r + footerShiftDelta;
+              for (let c = 0; c <= origRange.e.c; c++) {
+                const srcAddr = XLSX.utils.encode_cell({ r, c });
+                const dstAddr = XLSX.utils.encode_cell({ r: targetR, c });
+                const origCell = origWs[srcAddr];
+                if (!origCell) continue;
+
+                const cell = cloneCell(origCell);
+                if (cell.f && typeof cell.f === "string") {
+                  const newLastEmpExcelRow = insertStartRowIdx + insertCount;
+                  const oldLastEmpExcelRow = pm.lastEmpRowIdx + 1;
+                  cell.f = cell.f.replace(
+                    new RegExp(`(\\$?[A-Z]{1,3}\\$?\\d+:\\$?[A-Z]{1,3}\\$?)${oldLastEmpExcelRow}\\b`, "g"),
+                    `$1${newLastEmpExcelRow}`
+                  );
+                  cell.f = shiftFormulaRows(cell.f, footerShiftDelta, firstFooterRowIdx + 1);
+                }
+
+                const existingS = cell.s ? JSON.parse(JSON.stringify(cell.s)) : {};
+                const isTotalsRow = r === firstFooterRowIdx;
+                const isCanteenBox = c >= 10 && c <= 12 && r > firstFooterRowIdx;
+                cell.s = {
+                  font: existingS.font || { name: "Calibri", sz: 10, bold: true, color: { rgb: "000000" } },
+                  fill: existingS.fill,
+                  alignment: existingS.alignment || { horizontal: isCanteenBox && c === 10 ? "left" : "center", vertical: "center" },
+                  border: isTotalsRow
+                    ? { bottom: { style: "thin", color: { rgb: "000000" } } }
+                    : (isCanteenBox ? blackThinBorder : existingS.border)
+                };
+                wsCopy[dstAddr] = cell;
+              }
+            }
+
+            // Ensure every cell inside the shifted FOR CANTEEN PAID box (K..M) has thin black borders
+            for (let r = firstFooterRowIdx + 1; r <= origRange.e.r; r++) {
+              const targetR = r + footerShiftDelta;
+              const kCell = wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 10 })];
+              if (kCell && String(kCell.v || "").trim() !== "") {
+                for (let c = 10; c <= 12; c++) {
+                  const boxAddr = XLSX.utils.encode_cell({ r: targetR, c });
+                  if (!wsCopy[boxAddr]) {
+                    wsCopy[boxAddr] = { v: "", t: "s" };
+                  }
+                  wsCopy[boxAddr].s = {
+                    font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "000000" } },
+                    alignment: { horizontal: c === 10 ? "left" : "center", vertical: "center" },
+                    border: blackThinBorder
+                  };
+                }
+              }
+            }
+
+            if (wsCopy["!merges"] && footerShiftDelta > 0) {
+              wsCopy["!merges"] = wsCopy["!merges"].map((m) => {
+                if (m.s.r >= firstFooterRowIdx) {
+                  return {
+                    s: { r: m.s.r + footerShiftDelta, c: m.s.c },
+                    e: { r: m.e.r + footerShiftDelta, c: m.e.c }
+                  };
+                }
+                return m;
+              });
+            }
+
+            // 3. Insert newly auto-added employees at insertStartRowIdx with full thin borders & #E0F2FE cyan fill
+            const templateRowIdx = pm.lastEmpRowIdx;
+            newEmployeesToInsert.forEach((newEmp, i) => {
+              const targetR = insertStartRowIdx + i;
+              const excelRow = targetR + 1;
+
+              for (let c = 0; c <= origRange.e.c; c++) {
+                const tmplCell = origWs[XLSX.utils.encode_cell({ r: templateRowIdx, c })];
+                const newCell = tmplCell ? cloneCell(tmplCell) : { v: "", t: "s" };
+                delete newCell.f;
+                delete newCell.w;
+                newCell.v = "";
+                newCell.t = "s";
+
+                hydratePaymentCellStyle(newCell, targetR, c, true);
+                wsCopy[XLSX.utils.encode_cell({ r: targetR, c })] = newCell;
+              }
+
+              // Col A (0): SL NO.
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 0 })].v = Number(newEmp.slNo);
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 0 })].t = "n";
+
+              // Col B (1): CODE (Preserving leading zeros as string e.g. "0502")
+              const codePayload = buildCodeCellPayload(newEmp.code);
+              Object.assign(wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 1 })], codePayload);
+
+              // Col C (2): NAME
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 2 })].v = newEmp.name;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 2 })].t = "s";
+
+              // Col E (4): PRESENT DAY -> VLOOKUP Col 30
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 4 })].f = `+VLOOKUP(B${excelRow},ATTN!$B$4:$AH$${lastAttnDataRow},30,0)`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 4 })].t = "n";
+
+              // Col F (5): AMOUNT -> =+D*E
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 5 })].f = `+D${excelRow}*E${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 5 })].t = "n";
+
+              // Col H (7): OVERTIME HOURS -> VLOOKUP Col 32
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 7 })].f = `+VLOOKUP(B${excelRow},ATTN!$B$4:$AH$${lastAttnDataRow},32,0)`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 7 })].t = "n";
+
+              // Col I (8): OVERTIME AMOUNT -> =+G*H
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 8 })].f = `+G${excelRow}*H${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 8 })].t = "n";
+
+              // Col J (9): EXTRA DUTY RATE -> =+D
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 9 })].f = `+D${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 9 })].t = "n";
+
+              // Col K (10): EXTRA DUTY COUNT -> VLOOKUP Col 33
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 10 })].f = `+VLOOKUP(B${excelRow},ATTN!$B$4:$AH$${lastAttnDataRow},33,0)`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 10 })].t = "n";
+
+              // Col L (11): EXTRA DUTY AMOUNT -> =+J*K
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 11 })].f = `+J${excelRow}*K${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 11 })].t = "n";
+
+              // Col M (12): EARLY LEAVING DEDUCTION AMOUNT -> =+G*V
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 12 })].f = `+G${excelRow}*V${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 12 })].t = "n";
+
+              // Col N (13): PAYABLE AMOUNT -> =+F+I+L-M
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 13 })].f = `+F${excelRow}+I${excelRow}+L${excelRow}-M${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 13 })].t = "n";
+
+              // Col R (17): NET PAYABLE AMOUNT -> =+N+O-P-Q
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 17 })].f = `+N${excelRow}+O${excelRow}-P${excelRow}-Q${excelRow}`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 17 })].t = "n";
+
+              // Col U (20): REMARKS -> Employee Name
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 20 })].v = newEmp.name;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 20 })].t = "s";
+
+              // Col V (21): EARLY LEAVING/LATE COMING -> VLOOKUP Col 31
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 21 })].f = `+VLOOKUP(B${excelRow},ATTN!$B$4:$AH$${lastAttnDataRow},31,0)`;
+              wsCopy[XLSX.utils.encode_cell({ r: targetR, c: 21 })].t = "n";
+            });
+
+            wsCopy["!cols"] = [
+              { wch: 8 },
+              { wch: 13.5 },
+              { wch: 35 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 15.5 },
+              { wch: 31 },
+              { wch: 31 },
+              { wch: 38 },
+              { wch: 15.5 }
+            ];
+
+            const totalPayRows = origRange.e.r + footerShiftDelta + 1;
+            const payRowsMeta = [{ hpt: 48 }, { hpt: 57 }];
+            const finalLastPayEmpRowIdx = insertStartRowIdx + insertCount - 1;
+            for (let r = 2; r < totalPayRows; r++) {
+              payRowsMeta[r] = { hpt: r <= finalLastPayEmpRowIdx ? 19.5 : 20 };
+            }
+            wsCopy["!rows"] = payRowsMeta;
+
+            wsCopy["!ref"] = XLSX.utils.encode_range({
+              s: origRange.s,
+              e: { r: origRange.e.r + footerShiftDelta, c: origRange.e.c }
+            });
+          } else {
+            Object.keys(origWs).forEach((addr) => {
+              if (addr.startsWith("!")) return;
+              const cell = cloneCell(origWs[addr]);
+              if (cell && cell.f && typeof cell.f === "string") {
+                cell.f = cell.f.replace(/(ATTN!\$?B\$?4:\$?AH\$?)\d+/gi, `$1${lastAttnDataRow}`);
+              }
+              wsCopy[addr] = cell;
+            });
+            wsCopy["!ref"] = origWs["!ref"];
+          }
+
+          XLSX.utils.book_append_sheet(wbOut, wsCopy, sName);
+        }
+
+        const periodLabel = dCols.length > 0 ? `${dCols[0].isoDate}_to_${dCols[dCols.length - 1].isoDate}` : "PROCESSED";
+        const fileName = `FOR_PAYMENT_${periodLabel}.xlsx`;
+        XLSX.writeFile(wbOut, fileName);
+        showToast(`Downloaded ${fileName} with full cell borders, header styles & leading zeros intact!`, "success");
+      } catch (err) {
+        console.error(err);
+        showToast(`Export error: ${err.message}`, "error");
+      }
+    }
+
+    els.exportBtn.addEventListener("click", exportProcessedWorkbook);
+
+    // ============================================================================
+    // FILE UPLOAD HANDLERS
+    // ============================================================================
+
+    els.timeRecordInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: "array", cellDates: false });
+          const parsed = parseTimeRecordWorkbook(wb);
+
+          state.timeRecordWorkbook = wb;
+          state.timeRecordData = parsed;
+
+          els.timeRecordFileName.textContent = file.name;
+          els.timeRecordMeta.textContent = `${parsed.employees.size} employees • ${parsed.dateColumns.length} date columns found`;
+          els.timeRecordBadge.textContent = "Loaded";
+          els.timeRecordBadge.className = "text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full";
+
+          showToast(`Loaded TIME RECORD (${parsed.employees.size} employees).`, "success");
+          if (state.attnMeta) processAttendance();
+        } catch (err) {
+          console.error(err);
+          showToast(`Failed to read TIME RECORD: ${err.message}`, "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    els.paymentBookInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: "array", cellDates: false, cellStyles: true });
+          const { attnMeta, paymentMeta } = parsePaymentWorkbook(wb);
+
+          state.paymentWorkbook = wb;
+          state.attnMeta = attnMeta;
+          state.paymentMeta = paymentMeta;
+
+          if (attnMeta.firstDateIso) els.periodStartInput.value = attnMeta.firstDateIso;
+          if (attnMeta.lastDateIso) els.periodEndInput.value = attnMeta.lastDateIso;
+
+          els.paymentBookFileName.textContent = file.name;
+          els.paymentBookMeta.textContent = `${attnMeta.roster.length} roster rows • Period: ${attnMeta.firstDateIso} to ${attnMeta.lastDateIso}`;
+          els.paymentBookBadge.textContent = "Loaded";
+          els.paymentBookBadge.className = "text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full";
+
+          showToast(`Loaded FOR PAYMENT (${attnMeta.firstDateIso} to ${attnMeta.lastDateIso}).`, "success");
+          if (state.timeRecordData) processAttendance();
+        } catch (err) {
+          console.error(err);
+          showToast(`Failed to read FOR PAYMENT: ${err.message}`, "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    els.processBtn.addEventListener("click", processAttendance);
+
+    loadPolicyFromStorage();
+  </script>
+</body>
+</html>
